@@ -18,6 +18,7 @@ make                 # native: build/arl
 make wasm            # build/arl.wasm (~12 KB, freestanding, no WASI)
 
 ./build/arl part1.arl < test.in       # puzzle's example → 186276
+./build/arl part2.arl < test.in       # puzzle's example → 193050
 pbpaste | ./build/arl part1.arl       # input copied to the clipboard
 pbpaste | node run.mjs part1.arl      # same, via the wasm build
 ```
@@ -97,9 +98,13 @@ Errors print `エラー (line N): …` and exit with status 1.
 
 ## How the solution works
 
-Reading `*ー 3 ト ゆ イ ダ かず` from right to left:
+Part 1 (`part1.arl`) ends with `*ー 3 ト ゆ イ ダ かず`. Reading it from right
+to left:
 
 1. `ダ かず`: the indices of the counts, highest count first
 2. `ゆ イ …`: the distinct IDs, most common first
 3. `3 ト …`: the top three
 4. `*ー …`: their product
+
+Part 2 (`part2.arl`) asks for the three *least* common IDs. It's the same
+program with `ダ` (grade down) swapped for `ア` (grade up).

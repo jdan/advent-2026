@@ -1,0 +1,45 @@
+※ ================================================================
+※ Advent of Code 2026, Day 1: Dusty Shed, Part Two
+※ Find the three LEAST common IDs in the input and multiply them.
+※
+※ Run it:  pbpaste | ./build/arl part2.arl
+※
+※ New to アレイラング? Read part1.arl first. It explains every piece
+※ of syntax. This file differs from it by a single character.
+※ ================================================================
+※
+※ The comments below show what each line produces on test.in, the puzzle's
+※ example:  57 57 55 57 76 78 57 45 43 78 43 76 43 78 57 45 57 76 43 43 76
+
+※ Steps 1-3 are the same as part 1: read the IDs, find the distinct ones,
+※ and count how often each one appears.
+※
+※   いど = 57 57 55 57 76 78 57 45 43 78 43 76 43 78 57 45 57 76 43 43 76
+※   ゆ   = 57 55 76 78 45 43    (each distinct ID)
+※   かず = 6  1  4  3  2  5     (how often each one appears)
+
+いど ハ ヨ
+ゆ ハ ユ いど
+かず ハ ゆ カ いど
+
+※ ----------------------------------------------------------------
+※ Step 4: *ー 3 ト ゆ イ ア かず
+※
+※ The only change from part 1 is ダ (grade DOWN) → ア (grade UP).
+※
+※   ア かず        "appu" (up). Grade up returns the positions that put
+※                  かず in ASCENDING order, so the least common come first.
+※                    かず       = 6 1 4 3 2 5
+※                    ア かず    = 1 4 3 2 5 0   (position 1 holds the 1,
+※                                               position 4 holds the 2, ...)
+※
+※   ゆ イ ...      the IDs at those positions, least common first
+※                    = 55 45 78 76 43 57
+※
+※   3 ト ...       the first three
+※                    = 55 45 78
+※
+※   *ー ...        multiplied together
+※                    = 55 × 45 × 78 = 193050
+
+*ー 3 ト ゆ イ ア かず
