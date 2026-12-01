@@ -2,6 +2,8 @@
 
 Coding agents made everything weird, and while many use [Advent of Code](https://adventofcode.com/) as an excuse to write code by hand, I am sprinting _towards_ the horrors by not only not writing the code, but having LLMs writing code in a new language that I design each day.
 
+Previous years' solutions can be found in [jdan/adventofcode](https://github.com/jdan/adventofcode)
+
 ### AI details
 
 Each day's directory has a small programming language built for that puzzle,
