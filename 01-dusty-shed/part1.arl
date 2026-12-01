@@ -1,0 +1,94 @@
+※ ================================================================
+※ Advent of Code 2026, Day 1: Dusty Shed
+※ Find the three most common IDs in the input and multiply them.
+※
+※ Run it:  pbpaste | ./build/arl part1.arl
+※ ================================================================
+※
+※ A crash course in アレイラング:
+※
+※   ※          starts a comment. Everything after it on the line is ignored.
+※   katakana    (カ, ユ, ト, ...) are built-in operations, called "verbs".
+※   hiragana    (いど, ゆ, かず) are variable names you make up.
+※   ハ          stores a value in a name: "name ハ value". It's the
+※               katakana spelling of the particle は ("wa"), so
+※               "いど ハ ヨ" reads as "ido wa yomu": "the IDs are what's read".
+※   every value is a list of whole numbers. A single number is a list of one.
+※   a line that isn't an assignment prints its result.
+※
+※ Expressions are read RIGHT TO LEFT, and no verb takes priority over another.
+※ The rightmost verb runs first, and each result feeds the verb to its left.
+※
+※ The comments below show what each line produces on test.in, the puzzle's
+※ example:  57 57 55 57 76 78 57 45 43 78 43 76 43 78 57 45 57 76 43 43 76
+
+※ ----------------------------------------------------------------
+※ Step 1: いど ハ ヨ
+※
+※   ヨ    "yomu" (読む, "read"). Reads stdin and returns every integer in it,
+※         in order, as one list. Newlines, spaces and other non-digits are
+※         just separators.
+※   ハ    store it...
+※   いど   ...under the name いど, my spelling of "ID". (In real Japanese,
+※         いど means "a well", the kind you draw water from.)
+※
+※   いど = 57 57 55 57 76 78 57 45 43 78 43 76 43 78 57 45 57 76 43 43 76
+
+いど ハ ヨ
+
+※ ----------------------------------------------------------------
+※ Step 2: ゆ ハ ユ いど
+※
+※   ユ    "yuniiku" (unique). Takes a list and returns each distinct value
+※         once, in the order it first appears.
+※   ゆ    the name I store them under (short for ユニーク).
+※
+※   ゆ = 57 55 76 78 45 43
+
+ゆ ハ ユ いど
+
+※ ----------------------------------------------------------------
+※ Step 3: かず ハ ゆ カ いど
+※
+※   カ    "kaunto" (count). With a list on BOTH sides, "x カ y" counts how
+※         many times each element of x occurs in y. The result has one
+※         number per element of x.
+※   かず   "kazu" (数), which really does mean "number" or "count".
+※
+※   x = ゆ  = 57 55 76 78 45 43   (each distinct ID)
+※   y = いど                       (the full list)
+※
+※   かず = 6 1 4 3 2 5
+※
+※   So 57 occurs 6 times, 55 once, 76 four times, and so on. ゆ and かず
+※   line up position by position.
+
+かず ハ ゆ カ いど
+
+※ ----------------------------------------------------------------
+※ Step 4: *ー 3 ト ゆ イ ダ かず
+※
+※ This line has no ハ, so it prints its answer. It runs right to left:
+※
+※   ダ かず        "daun" (down). Grade down: rather than sorting the
+※                  values, it returns the POSITIONS that would put them in
+※                  descending order.
+※                    かず       = 6 1 4 3 2 5
+※                    ダ かず    = 0 5 2 3 4 1   (position 0 holds the 6,
+※                                               position 5 holds the 5, ...)
+※
+※   ゆ イ ...      "indekkusu" (index). "x イ positions" picks those
+※                  positions out of x. Counting starts at 0. Because ゆ and
+※                  かず line up, this lists the IDs from most to least common.
+※                    = 57 43 76 78 45 55
+※
+※   3 ト ...       "toru" (取る, "take"). "n ト list" keeps the first n
+※                  elements.
+※                    = 57 43 76
+※
+※   *ー ...        ー (the long-vowel bar) is an "adverb": it modifies the
+※                  verb on its left. "*ー" folds * across the whole list,
+※                  multiplying everything together. (+ー would add them up.)
+※                    = 57 × 43 × 76 = 186276
+
+*ー 3 ト ゆ イ ダ かず
