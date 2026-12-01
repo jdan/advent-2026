@@ -1,4 +1,8 @@
-# Advent of Code 2026: one language per day
+## Advent of Code 2026
+
+Coding agents made everything weird, and while many use [Advent of Code](https://adventofcode.com/) as an excuse to write code by hand, I am sprinting _towards_ the horrors by not only not writing the code, but having LLMs writing code in a new language that I design each day.
+
+### AI details
 
 Each day's directory has a small programming language built for that puzzle,
 a README covering the language, and the solution written in it.
