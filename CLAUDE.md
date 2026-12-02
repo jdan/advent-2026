@@ -46,6 +46,8 @@ There are two hosts:
 
 Errors print `エラー (line N): …` through `plat_write`, then call `plat_fail` (exit 1 natively).
 
+**Don't recurse in C for user-level calls.** V8's native call stack is small, so a recursive `exec` overflows in wasm after only about 700 levels. Day 2 hit this. Use an explicit return stack instead, as `02-fulminating-farmland/src/nl.c` does.
+
 ### アレイラング (day 1) specifics
 
 These are the implementation details that the README doesn't spell out:
@@ -58,3 +60,10 @@ These are the implementation details that the README doesn't spell out:
   2. handle it in `apply1` and/or `apply2`
   3. if it is element-wise, add it to `pervasive()` and `scalar2()`; this also makes it usable with the `ー`/`ヽ` adverbs
   4. document it in the day's README table
+
+### NINELIVES (day 2) specifics
+
+- Source is compiled in one pass into a flat `code[]` array of ops, then run by a single non-recursive `exec` loop. `[ … ]` compiles to `OP_QUOTE` (which jumps past the body), and `: name … ;` compiles to `OP_JMP` over its body.
+- `loop` and `times` are return-stack frame kinds (`F_LOOP`, `F_TIMES`) that re-enter their body when `OP_END` is reached.
+- Primitives are listed once in the `PRIMS(X)` X-macro, which generates both the enum and the name table. Adding a word means adding an entry there and a `case` in `prim()`.
+- Calls to user-defined words are resolved at run time through `defs[]`, so forward references work.

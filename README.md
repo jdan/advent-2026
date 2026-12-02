@@ -18,5 +18,6 @@ Rules of the game:
 | Day | Directory | Language |
 | --- | --- | --- |
 | 1 | [01-dusty-shed](01-dusty-shed/) | アレイラング (ARRAYLANG), an array language in katakana |
+| 2 | [02-fulminating-farmland](02-fulminating-farmland/) | NINELIVES, a concatenative language with a nine-slot stack |
 
 Puzzle inputs (`input.txt`) are gitignored, because Advent of Code asks that inputs not be shared.
