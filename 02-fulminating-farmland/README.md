@@ -15,6 +15,18 @@ slots deep**, one for each of the cat's lives. Written for
 drop .
 ```
 
+## Part 2
+
+Part 2 rearranges the program so that every move is as long as possible.
+`part2.nl` doesn't simulate that. The robot always uses up its current
+colour first (distance 6), then steps back to the nearest colour it still
+has, so it sweeps backwards from red exactly once. That makes the answer
+
+    6 × (number of instructions) − (largest steps-back from red of any colour used)
+
+which needs only two of the nine slots. The comments in `part2.nl` walk
+through why.
+
 ## Building and running
 
 ```sh
@@ -22,6 +34,7 @@ make                 # native: build/nl
 make wasm            # build/nl.wasm (freestanding, no WASI)
 
 ./build/nl part1.nl < test.in        # puzzle's example → 16
+./build/nl part2.nl < test2.in       # part 2's example → 32
 pbpaste | ./build/nl part1.nl        # input copied to the clipboard
 pbpaste | node run.mjs part1.nl      # same, via the wasm build
 ```
