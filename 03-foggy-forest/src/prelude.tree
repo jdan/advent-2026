@@ -70,6 +70,14 @@ end
 
 -- ----------------------------------------------------------------- numbers
 
+-- The number of 1 bits in x.
+function popcount(x)
+  x = x - ((x >> 1) & 0x55555555)
+  x = (x & 0x33333333) + ((x >> 2) & 0x33333333)
+  x = (x + (x >> 4)) & 0x0F0F0F0F
+  return (x * 0x01010101) >> 24
+end
+
 function min(a, b) if a < b then return a end return b end
 function max(a, b) if a > b then return a end return b end
 function abs(a) if a < 0 then return -a end return a end
@@ -176,6 +184,30 @@ function rect(x, y, w, h, color)
       p = p + 4
     end
     if p < stop then poke16(p, color) end
+  end
+end
+
+-- A 1-pixel line from (x1, y1) to (x2, y2), clipped to the screen (Bresenham).
+function line(x1, y1, x2, y2, color)
+  local dx = abs(x2 - x1)
+  local dy = -abs(y2 - y1)
+  local sx = 1
+  if x1 > x2 then sx = -1 end
+  local sy = 1
+  if y1 > y2 then sy = -1 end
+  local err = dx + dy
+  while true do
+    pixel(x1, y1, color)
+    if x1 == x2 and y1 == y2 then break end
+    local e2 = 2 * err
+    if e2 >= dy then
+      err = err + dy
+      x1 = x1 + sx
+    end
+    if e2 <= dx then
+      err = err + dx
+      y1 = y1 + sy
+    end
   end
 end
 

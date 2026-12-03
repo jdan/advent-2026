@@ -1,18 +1,19 @@
 #!/bin/sh
-# Record the B-button animation of part1.tree as a GIF, from frames rendered
-# by mGBA:   ./record.sh map.txt screenshots/watch.gif
+# Record the B-button animation of a solution as a GIF, from frames rendered
+# by mGBA:   ./record.sh map.txt screenshots/watch.gif [part1.tree]
 #
 # Builds the cartridge with -D autoplay=4 (a screenshot at every step of the
 # search), runs it with run.mjs, then has ffmpeg join the frames: the title
 # and the final count are held, and so are steps that find a square (they
 # have a white outline in the forest area).
 set -e
-map=${1:?usage: ./record.sh map.txt out.gif}
-out=${2:?usage: ./record.sh map.txt out.gif}
+map=${1:?usage: ./record.sh map.txt out.gif [program.tree]}
+out=${2:?usage: ./record.sh map.txt out.gif [program.tree]}
+prog=${3:-part1.tree}
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 
-./build/treesc part1.tree -o "$dir/rec.gba" -D autoplay=4 < "$map"
+./build/treesc "$prog" -o "$dir/rec.gba" -D autoplay=4 < "$map"
 TIMEOUT=900 node run.mjs "$dir/rec.gba" 2>/dev/null
 
 python3 -I - "$dir" <<'PY'

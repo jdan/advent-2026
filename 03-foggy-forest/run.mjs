@@ -15,7 +15,12 @@ const timeout = Number(process.env.TIMEOUT ?? 120) * 1000;
 if (!rom) { console.error("usage: node run.mjs program.gba"); process.exit(2); }
 if (!existsSync(rom)) { console.error(`run.mjs: no such file: ${rom}`); process.exit(2); }
 
-const emu = spawn(MGBA, ["-C", "logToStdout=1", "-l", "24", rom], { stdio: ["ignore", "pipe", "inherit"] });
+// Run unthrottled (no audio/video sync): many times faster than a real GBA.
+// The cartridge's own clock (millis) still counts GBA time. REALTIME=1 runs
+// at normal speed; MGBA_FLAGS adds any other mGBA options.
+const fast = process.env.REALTIME ? [] : ["-C", "audioSync=0", "-C", "videoSync=0"];
+const extra = [...fast, ...(process.env.MGBA_FLAGS ?? "").split(/\s+/).filter(Boolean)];
+const emu = spawn(MGBA, ["-C", "logToStdout=1", "-l", "24", ...extra, rom], { stdio: ["ignore", "pipe", "inherit"] });
 const timer = setTimeout(() => {
   console.error(`run.mjs: no result after ${timeout / 1000}s.`);
   console.error("Is the cartridge waiting for a button? Build it with -D autoplay=1 to press A automatically.");

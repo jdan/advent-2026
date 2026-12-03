@@ -1,0 +1,375 @@
+-- Advent of Code 2026, Day 3: Foggy Forest, Part Two
+-- Count the squares, at ANY rotation, whose four corners are all trees (#).
+--
+-- Build and run:
+--   pbpaste | ./build/treesc part2.tree     -- writes part2.gba
+--   open part2.gba in a GBA emulator
+--
+-- Just the answer, in the terminal (autoplay presses A for you):
+--   pbpaste | ./build/treesc part2.tree -D autoplay=1 && node run.mjs part2.gba
+--
+-- The cartridge draws the forest, then:
+--   A        solve at full speed and show the answer
+--   B        watch the search, one candidate square at a time (any angle)
+--            (up/down: speed, start: skip to the end)
+--
+-- `input` is the puzzle input, baked into the cartridge when it was built.
+
+local rows = lines(input)
+local h = #rows
+local w = #rows[1]
+
+-- ================================================================= solving
+
+-- Any square can be described by one corner A and the edge vector v = (dx, dy)
+-- to the next corner, going around. The other corners are then
+--
+--     B = A + v      C = A + v + v'      D = A + v'      where v' = (-dy, dx)
+--
+-- (v' is v turned a quarter). A square's four edges are v turned 0, 1, 2 and 3
+-- quarters, and exactly one of those has dx > 0 and dy >= 0. So counting only
+-- those vectors counts every square exactly once. dy = 0 gives the squares
+-- from part 1.
+--
+-- In (row, column) terms, with A at (r, c):
+--     B = (r + dy, c + dx)    D = (r + dx, c - dy)    C = (r + dy + dx, c + dx - dy)
+--
+-- B (watch) checks one candidate at a time, like that.
+--
+-- To make A fast, the search works on 32 columns at once. Each row of the
+-- forest is stored as bits, one per column, 32 to a word. Fix the vector
+-- (dx, dy). Then for a whole row of corners A, the squares that work are the
+-- bits set in
+--
+--     row r  AND  row r+dy shifted by dx  AND  row r+dx shifted by -dy
+--            AND  row r+dx+dy shifted by dx-dy
+--
+-- and popcount counts them. Each row has zero words on both sides, so shifted
+-- reads that fall off the map just see empty ground.
+--
+-- The rows live in one array, read with peek32 for speed. A row is STRIDE
+-- words: PAD zero words, then the W words of the row, then zeros. Bit (c - 1)
+-- of the row's words is column c.
+local W = (w + 31) >> 5
+local PAD = W + 1
+local STRIDE = PAD + W + 2
+local bits = array((h + 1) * STRIDE)          -- an extra row of zeros at the end
+for r = 1, h do
+  for c = 1, w do
+    if rows[r][c] == '#' then
+      local i = (r - 1) * STRIDE + PAD + 1 + ((c - 1) >> 5)
+      bits[i] = bits[i] | (1 << ((c - 1) & 31))
+    end
+  end
+end
+local ROW1 = bits + 8 + 4 * PAD                -- the address of row 1's first word
+
+-- Reading row bits starting k columns to the right: the word to start from
+-- (relative to the row's first word) and the shift within it.
+function shift_word(k) return ((k + 32 * PAD) >> 5) - PAD end
+function shift_bits(k) return (k + 32 * PAD) & 31 end
+
+function count_squares()
+  local count = 0
+  local row_bytes = 4 * STRIDE
+  for dy = 0, w - 2 do
+    for dx = 1, min(w, h) - 1 - dy do
+      -- For corners B, D and C: how far their word is from A's, and the shift.
+      local ob = dy * row_bytes + 4 * shift_word(dx)
+      local od = dx * row_bytes + 4 * shift_word(-dy)
+      local oc = (dx + dy) * row_bytes + 4 * shift_word(dx - dy)
+      local rb = shift_bits(dx)
+      local rd = shift_bits(-dy)
+      local rc = shift_bits(dx - dy)
+      local lb = 32 - rb                       -- a shift of 32 gives 0 on the GBA
+      local ld = 32 - rd
+      local lc = 32 - rc
+      local row = ROW1
+      for r = 1, h - dx - dy do
+        local a = row                          -- a walks along the row; b, d, c
+        local b = row + ob                     -- walk along with it
+        local d = row + od
+        local c = row + oc
+        for j = 1, W do
+          local x = peek32(a)
+          if x ~= 0 then
+            x = x & ((peek32(b) >> rb) | (peek32(b + 4) << lb))
+                  & ((peek32(d) >> rd) | (peek32(d + 4) << ld))
+                  & ((peek32(c) >> rc) | (peek32(c + 4) << lc))
+            if x ~= 0 then count = count + popcount(x) end
+          end
+          a = a + 4
+          b = b + 4
+          d = d + 4
+          c = c + 4
+        end
+        row = row + row_bytes
+      end
+    end
+  end
+  return count
+end
+
+-- ================================================================= drawing
+
+-- The forest fills the top of the screen (rows of text go underneath). Each
+-- cell is `cs` pixels: as big as fits, up to 20. A forest too big for the
+-- screen is drawn from its top-left corner, as much as fits.
+local AREA_H = 132
+local cs = max(1, min(20, min(232 // w, AREA_H // h)))
+local gx = max(0, (240 - cs * w) // 2)
+local gy = max(0, (AREA_H - cs * h) // 2)
+local s = cs                 -- the drawn size of a cell: leave a 1px gap
+if cs >= 4 then s = cs - 1 end
+
+local BG     = rgb(2, 6, 3)
+local GROUND = rgb(7, 5, 3)
+local LEAVES = rgb(5, 20, 7)
+local TRUNK  = rgb(12, 7, 3)
+local CURSOR = rgb(31, 27, 4)
+local CHECK  = rgb(16, 18, 26)
+local FOUND  = rgb(31, 31, 31)
+local YES    = rgb(10, 31, 10)
+local NO     = rgb(31, 8, 8)
+local TEXT   = rgb(31, 31, 31)
+local DIM    = rgb(14, 20, 14)
+
+function visible(r, c)
+  return gx + c * cs <= 240 and gy + r * cs <= AREA_H
+end
+
+function draw_cell(r, c)
+  if not visible(r, c) then return 0 end
+  local x = gx + (c - 1) * cs
+  local y = gy + (r - 1) * cs
+  rect(x, y, cs, cs, BG)       -- the gap too, in case an outline crossed it
+  rect(x, y, s, s, GROUND)
+  if rows[r][c] ~= '#' then return 0 end
+  if s < 6 then
+    rect(x, y, s, s, LEAVES)
+    return 0
+  end
+  -- A little tree: a triangle of leaves on a trunk.
+  local leaves = s - s // 4
+  local mid = x + s // 2
+  for i = 0, leaves - 1 do
+    local half = 1 + i * (s // 2 - 1) // max(1, leaves - 1)
+    rect(mid - half, y + i, 2 * half, 1, LEAVES)
+  end
+  local tw = max(2, s // 5)
+  rect(mid - tw // 2, y + leaves, tw, s - leaves, TRUNK)
+end
+
+function draw_forest()
+  clear(BG)
+  for r = 1, h do
+    for c = 1, w do draw_cell(r, c) end
+  end
+end
+
+-- The centre of a cell, in pixels.
+function cx(c) return gx + (c - 1) * cs + s // 2 end
+function cy(r) return gy + (r - 1) * cs + s // 2 end
+
+-- A frame around one cell.
+function frame(r, c, color)
+  if not visible(r, c) then return 0 end
+  local x = gx + (c - 1) * cs
+  local y = gy + (r - 1) * cs
+  rect(x, y, s, 1, color)
+  rect(x, y + s - 1, s, 1, color)
+  rect(x, y, 1, s, color)
+  rect(x + s - 1, y, 1, s, color)
+end
+
+-- A line, 2 pixels thick when the cells are big.
+function thick_line(x1, y1, x2, y2, color)
+  line(x1, y1, x2, y2, color)
+  if cs >= 10 then
+    line(x1 + 1, y1, x2 + 1, y2, color)
+    line(x1, y1 + 1, x2, y2 + 1, color)
+  end
+end
+
+-- The outline of a candidate square through the centres of its corners
+-- A -> B -> C -> D, with a dot on B, C and D: green for a tree, red for not.
+function draw_square(r, c, dx, dy, color)
+  if not visible(r + dx + dy, c + dx) then return 0 end
+  local ax = cx(c)
+  local ay = cy(r)
+  local bx = cx(c + dx)
+  local by = cy(r + dy)
+  local qx = cx(c + dx - dy)
+  local qy = cy(r + dy + dx)
+  local dxp = cx(c - dy)
+  local dyp = cy(r + dx)
+  thick_line(ax, ay, bx, by, color)
+  thick_line(bx, by, qx, qy, color)
+  thick_line(qx, qy, dxp, dyp, color)
+  thick_line(dxp, dyp, ax, ay, color)
+  local dot = max(2, s // 4)
+  corner_dot(r + dy, c + dx, dot)
+  corner_dot(r + dy + dx, c + dx - dy, dot)
+  corner_dot(r + dx, c - dy, dot)
+end
+
+function corner_dot(r, c, d)
+  local color = NO
+  if rows[r][c] == '#' then color = YES end
+  rect(cx(c) - d // 2, cy(r) - d // 2, d, d, color)
+end
+
+-- Erase a square by redrawing every cell in its bounding box.
+function erase_square(r, c, dx, dy)
+  for rr = r, r + dx + dy do
+    for cc = c - dy, c + dx do draw_cell(rr, cc) end
+  end
+end
+
+-- Two lines of text under the forest.
+function status(count, help)
+  rect(0, 136, 240, 24, BG)
+  local x = text(4, 137, "SQUARES: ", DIM)
+  if count >= 0 then textn(x, 137, count, TEXT) end
+  text(4, 149, help, DIM)
+end
+
+-- ============================================================== watch mode
+
+-- Speeds 1..9: frames to wait per step, and steps per frame.
+local DELAY = {30, 12, 6, 3, 1, 1, 1, 1, 1}
+local BURST = {1, 1, 1, 1, 1, 4, 16, 64, 256}
+local speed = 2
+if w * h > 400 then speed = 6 end
+
+local watch_count = 0
+local shown_count = -1
+local skipping = 0
+local pending = 0                -- steps taken since the last frame
+
+local AUTO = option("autoplay")  -- for tests: see the end of this file
+
+function show_status()
+  rect(0, 136, 240, 24, BG)
+  local x = text(4, 137, "SQUARES: ", DIM)
+  textn(x, 137, watch_count, TEXT)
+  x = text(4, 149, "SPEED ", DIM)
+  x = textn(x, 149, speed, TEXT)
+  text(x, 149, "  UP/DN  START: SKIP", DIM)
+  shown_count = watch_count
+end
+
+function handle_keys()
+  if pressed(KEY_UP) and speed < 9 then speed = speed + 1 show_status() end
+  if pressed(KEY_DOWN) and speed > 1 then speed = speed - 1 show_status() end
+  if pressed(KEY_START) then skipping = 1 end
+end
+
+-- Called after every step of the search. Waits for the right number of
+-- frames (more after finding a square), and handles the buttons meanwhile.
+function step(found)
+  if skipping ~= 0 then return 0 end
+  pending = pending + 1
+  if pending < BURST[speed] then return 0 end
+  pending = 0
+  if watch_count ~= shown_count then show_status() end
+  if AUTO == 4 then              -- recording: one screenshot per step instead of waiting
+    screenshot()
+    return 0
+  end
+  local frames = DELAY[speed]
+  if found and BURST[speed] == 1 then frames = frames * 3 end
+  for i = 1, frames do
+    wait_frame()
+    handle_keys()
+  end
+end
+
+-- Draw the details of each step only when it's slow enough to see them.
+function detail()
+  return skipping == 0 and BURST[speed] == 1
+end
+
+-- The same search as count_squares, drawn as it goes.
+function watch()
+  watch_count = 0
+  skipping = 0
+  pending = 0
+  if AUTO == 3 then skipping = 1 end
+  show_status()
+  for r = 1, h - 1 do
+    for c = 1, w - 1 do
+      local tree = rows[r][c] == '#'
+      local cursor = detail()          -- remember what we drew, to erase it
+      if cursor then frame(r, c, CURSOR) end
+      step(0)
+      if tree then
+        for dy = 0, c - 1 do
+          for dx = 1, min(w - c, h - r - dy) do
+            local found = rows[r + dy][c + dx] == '#' and rows[r + dx][c - dy] == '#'
+                          and rows[r + dy + dx][c + dx - dy] == '#'
+            if found then watch_count = watch_count + 1 end
+            local drawn = detail()
+            if drawn then
+              if found then draw_square(r, c, dx, dy, FOUND) else draw_square(r, c, dx, dy, CHECK) end
+              frame(r, c, CURSOR)
+              cursor = 1
+            end
+            if AUTO == 2 and found and watch_count == 2 then show_status() screenshot() end
+            step(found)
+            if drawn then
+              erase_square(r, c, dx, dy)
+              frame(r, c, CURSOR)
+            end
+          end
+        end
+      end
+      if cursor then draw_cell(r, c) end
+    end
+  end
+  return watch_count
+end
+
+-- =================================================================== main
+
+console(0)    -- print goes to the emulator's log only; the screen is ours
+draw_forest()
+local w_x = text(4, 137, "FOREST ", DIM)
+w_x = textn(w_x, 137, w, TEXT)
+w_x = text(w_x, 137, " X ", DIM)
+textn(w_x, 137, h, TEXT)
+text(4, 149, "A: SOLVE   B: WATCH", TEXT)
+
+-- Tests build the cartridge with -D autoplay=N to run without buttons:
+--   1: solve (like A)   2: watch, with screenshots   3: watch, skipped
+--   4: watch, with a screenshot at every step (to record an animation)
+if AUTO ~= 0 then screenshot() end
+
+local running = 1
+while running ~= 0 do
+  local mode = 0
+  if AUTO == 1 then mode = 1 elseif AUTO >= 2 then mode = 2 end
+  wait_frame()
+  if pressed(KEY_A) then mode = 1 end
+  if pressed(KEY_B) then mode = 2 end
+
+  if mode == 1 then
+    status(-1, "SOLVING...")
+    local t0 = millis()
+    local count = count_squares()
+    local ms = millis() - t0
+    status(count, "")
+    local x = text(4, 149, "IN ", DIM)
+    x = textn(x, 149, ms, TEXT)
+    text(x, 149, " MS.  A/B: AGAIN", DIM)
+    print(count)
+  elseif mode == 2 then
+    local count = watch()
+    status(count, "A: SOLVE   B: WATCH")
+    print(count)
+  end
+  if mode ~= 0 and AUTO ~= 0 then
+    screenshot()
+    running = 0
+  end
+end

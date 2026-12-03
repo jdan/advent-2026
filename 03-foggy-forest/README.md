@@ -47,6 +47,32 @@ function count_squares()
 end
 ```
 
+## Part 2
+
+Part 2 counts squares at **any rotation**. `part2.tree` is the same
+cartridge, A and B included. B now outlines tilted squares too.
+
+![Watching part 2's search find six tilted squares](screenshots/watch2.gif)
+
+*B in `part2.tree`, on the puzzle's example map with six tilted squares.*
+
+Every square is a corner A plus an edge vector `v = (dx, dy)`. The other
+corners are `A + v`, `A + v + v'` and `A + v'`, where `v'` is `v` turned a
+quarter. A square's four edges are `v` turned 0 to 3 quarters, and exactly one
+of those has `dx > 0, dy >= 0`. So counting only those vectors counts every
+square once. Part 1's squares are the `dy = 0` ones.
+
+That's a lot more candidates, so A checks 32 corners at once. Each row of the
+forest is stored as bits. For a fixed `(dx, dy)`, the corners that work along a
+row are
+
+    row r  AND  row r+dy << dx  AND  row r+dx << -dy  AND  row r+dx+dy << dx-dy
+
+(shifted by columns), and `popcount` counts them. On a dense random 150×150
+forest that takes about a minute at real GBA speed (the one-at-a-time loop took
+over four). Through `run.mjs`, which runs the emulator unthrottled, it's a few
+seconds.
+
 The compiler, `treesc`, is the whole toolchain. It parses TreeScript, generates
 ARM Thumb machine code for the GBA's ARM7TDMI itself, and writes a `.gba` ROM.
 There's no assembler, linker or devkitARM involved. The puzzle input is baked
@@ -58,7 +84,7 @@ into the cartridge at build time.
 make                                  # build/treesc (the compiler)
 make wasm                             # build/treesc.wasm (~38 KB, no WASI)
 
-./build/treesc part1.tree < test.in   # writes part1.gba
+./build/treesc part1.tree < test.in   # writes part1.gba (part2.tree likewise)
 pbpaste | ./build/treesc part1.tree   # puzzle input from the clipboard
 node treesc.mjs part1.tree < test.in  # same, with the wasm compiler
 
@@ -73,6 +99,7 @@ for you. `run.mjs` then prints the answer and closes the emulator:
 
 ```sh
 pbpaste | ./build/treesc part1.tree -D autoplay=1 && node run.mjs part1.gba
+pbpaste | ./build/treesc part2.tree -D autoplay=1 && node run.mjs part2.gba
 ```
 
 ### Testing without pressing buttons
@@ -82,7 +109,12 @@ what the program prints, through mGBA's debug log. It closes the emulator when
 the program finishes. Each `screenshot()` the program takes is saved as a PNG
 next to the ROM.
 
-`part1.tree` waits for a button, so tests build it with a compile-time option
+It runs mGBA unthrottled (no audio or video sync), which is many times faster
+than a real GBA. The cartridge's `millis()` still counts GBA time. Set
+`REALTIME=1` to run at normal speed, `MGBA_FLAGS` to pass other mGBA options,
+and `TIMEOUT` (seconds, default 120) to change when it gives up.
+
+`part1.tree` and `part2.tree` wait for a button, so tests build them with a compile-time option
 that plays it automatically:
 
 ```sh
@@ -91,7 +123,8 @@ that plays it automatically:
 ./build/treesc part1.tree -D autoplay=3 < test.in && node run.mjs part1.gba   # watch, skipped to the end
 ```
 
-`./record.sh map.txt screenshots/watch.gif` rebuilds the animation above. It
+`./record.sh map.txt screenshots/watch.gif` rebuilds the animation above
+(`./record.sh map.txt screenshots/watch2.gif part2.tree` for part 2's). It
 builds with `-D autoplay=4`, which takes a screenshot at every step of the
 search, then joins the frames into a GIF with ffmpeg.
 
@@ -171,6 +204,7 @@ Operators, from lowest to highest precedence (the same as Lua):
 | `sub(s, i, j)` | characters `i..j` of `s`, as a new string |
 | `array(n)` / `bytes(n)` | a new array of `n` numbers / `n` bytes, all 0 |
 | `min(a, b)` `max(a, b)` `abs(a)` | |
+| `popcount(x)` | the number of 1 bits in `x` |
 | `panic(msg)` | stop with an error message in red |
 | `peek8/16/32(addr)` | read memory |
 | `poke8/16/32(addr, v)` | write memory (e.g. `poke16(0x04000000, 0x0403)`) |
@@ -182,7 +216,7 @@ Graphics, input and time:
 | --- | --- |
 | `rgb(r, g, b)` | a colour, each part 0..31 |
 | `clear(color)` | fill the screen (240×160) |
-| `pixel(x, y, color)` `rect(x, y, w, h, color)` | clipped to the screen |
+| `pixel(x, y, color)` `rect(x, y, w, h, color)` `line(x1, y1, x2, y2, color)` | clipped to the screen |
 | `text(x, y, "s", color)` `textn(x, y, n, color)` | 8×10-pixel characters; return the x after the text |
 | `console(0)` | `print` stops drawing on the screen (it still logs) |
 | `wait_frame()` | wait for the next frame (60 a second) and read the buttons |
@@ -229,5 +263,5 @@ runs from ROM. Globals sit after the code in IWRAM, the stack grows down from
 `0x03007F00`, and arrays and strings come from a bump allocator in the 256 KB
 of EWRAM. Text is drawn in bitmap mode 3.
 
-**Speed.** On a random 150×150 forest, the A button takes about 3 to 7 seconds
-at real GBA speed.
+**Speed.** On a random 150×150 forest, part 1's A button takes about 3 to 7
+seconds at real GBA speed, and part 2's about a minute.
