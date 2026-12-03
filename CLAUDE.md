@@ -67,3 +67,17 @@ These are the implementation details that the README doesn't spell out:
 - `loop` and `times` are return-stack frame kinds (`F_LOOP`, `F_TIMES`) that re-enter their body when `OP_END` is reached.
 - Primitives are listed once in the `PRIMS(X)` X-macro, which generates both the enum and the name table. Adding a word means adding an entry there and a `case` in `prim()`.
 - Calls to user-defined words are resolved at run time through `defs[]`, so forward references work.
+
+### TreeScript (day 3) specifics
+
+TreeScript is a compiler, not an interpreter. `treesc prog.tree < input` writes a `.gba` ROM with the input embedded. The host interface differs from days 1–2: `plat_rom`, `plat_err` and `plat_fail`, and `ts_compile(name, src, len, input, len)`.
+
+- **Running and verifying.** Use `node run.mjs prog.gba`. It launches mGBA (`/opt/homebrew/opt/mgba/bin/mgba`, installed via Homebrew) with `-C logToStdout=1 -l 24`, echoes the program's prints, and exits when the ROM logs `treescript:done`. The prints come from the mGBA debug registers at `0x04FFF600`. The mGBA window briefly appears on the user's screen. Use log mask `24`: a mask of `0x48` printed nothing.
+- **Generated code must stay position-independent.** Use relative BLs and PC-relative literals, with absolute addresses only for ROM data, IWRAM and IO. The boot code copies it into IWRAM.
+- **Boot must jump to ROM by absolute address.** A purely PC-relative boot made mGBA treat a small ROM as a multiboot image, running it from EWRAM, where the heap lives.
+- **Most of the runtime is TreeScript** in `src/prelude.tree`, embedded via `xxd -i` into `build/prelude.h`. Only `print`, `peek*`, `poke*` and `input` are compiler built-ins.
+- **Thumb encodings are hand-written** next to comments naming the instruction. Short branch offsets are relative to the instruction address + 4.
+- **`part1.tree` is interactive** (A = solve, B = watch), so a plain build never finishes under `run.mjs`. To get the answer in the terminal, use `pbpaste | ./build/treesc part1.tree -D autoplay=1 && node run.mjs part1.gba`. To test it unattended, build with `-D autoplay=1` (solve), `2` (watch, with screenshots), `3` (watch, skipped) or `4` (a screenshot every step). The program reads these with `option("autoplay")`. To regenerate the README animation, run `./record.sh <map> screenshots/watch.gif`, which uses mode 4 plus ffmpeg.
+- **Screenshots:** `screenshot()` dumps the screen through the debug log. `run.mjs` saves it as `<rom>-shotN.png`. Look at the PNGs to check graphics changes.
+- **`.gba` and `.sav` files** (mGBA writes a `.sav` next to any ROM it runs) are gitignored. The `.gba` files contain puzzle input. `screenshots/` holds only the example maps from the puzzle text.
+

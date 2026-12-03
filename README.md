@@ -19,5 +19,6 @@ Rules of the game:
 | --- | --- | --- |
 | 1 | [01-dusty-shed](01-dusty-shed/) | アレイラング (ARRAYLANG), an array language in katakana |
 | 2 | [02-fulminating-farmland](02-fulminating-farmland/) | NINELIVES, a concatenative language with a nine-slot stack |
+| 3 | [03-foggy-forest](03-foggy-forest/) | TreeScript, a Lua-flavoured language that compiles to Game Boy Advance cartridges |
 
 Puzzle inputs (`input.txt`) are gitignored, because Advent of Code asks that inputs not be shared.

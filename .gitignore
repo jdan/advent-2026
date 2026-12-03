@@ -1,2 +1,4 @@
 build/
 input.txt
+*.gba
+*.sav
