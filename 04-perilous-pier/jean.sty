@@ -1,0 +1,83 @@
+% jean.sty: typesets a Jean program as a paper.
+%
+% jeanc reads the same macros as Lean: see README.md. Here they only print.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{jean}[2026/12/04 Jean (Jordan's Lean)]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage{lmodern}
+\RequirePackage{amsmath,amssymb,amsthm,mathtools}
+\RequirePackage{xcolor}
+\RequirePackage{booktabs}
+\RequirePackage[margin=1.25in]{geometry}
+\RequirePackage{microtype}
+\RequirePackage[colorlinks,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+% ------------------------------------------------------------ environments
+% One counter for everything: Definition 1, Lemma 2, Theorem 3, ...
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+% \autoref names, since the environments share a counter.
+\def\theoremautorefname{Theorem}
+\def\lemmaautorefname{Lemma}
+\def\corollaryautorefname{Corollary}
+\def\factautorefname{Fact}
+\def\definitionautorefname{Definition}
+\def\exampleautorefname{Example}
+
+% The answer: an expression that Lean evaluates on the puzzle input.
+\newenvironment{answer}{\par\medskip\noindent\textbf{Answer.}\ }{\par\medskip}
+
+% ---------------------------------------------------------------- notation
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Input}{\mathcal{I}}
+\newcommand{\defeq}{\coloneqq}
+\newcommand{\defiff}{\mathrel{:\Longleftrightarrow}}
+
+% \JeanRelation{\name}{symbol}: an infix relation, `a \name b`.
+% \JeanFunction{\name}{text}: a function, `\name(x, y)`.
+\newcommand{\JeanRelation}[2]{\newcommand{#1}{\mathrel{#2}}}
+\newcommand{\JeanFunction}[2]{\newcommand{#1}{\operatorname{#2}}}
+
+% -------------------------------------------------------------- references
+% \JRef{lem:foo} prints "Lemma 3", from the label's prefix.
+\def\Jean@kind#1:#2\@nil{\csname Jean@kind@#1\endcsname}
+\def\Jean@kind@def{Definition}
+\def\Jean@kind@lem{Lemma}
+\def\Jean@kind@thm{Theorem}
+\def\Jean@kind@cor{Corollary}
+\def\Jean@kind@fact{Fact}
+\newcommand{\JRef}[1]{\hyperref[#1]{\Jean@kind#1\@nil~\ref*{#1}}}
+
+% "A, B and C" from a comma-separated list of labels.
+\newcount\Jean@n
+\newcount\Jean@i
+\def\Jean@refs#1{%
+  \edef\Jean@list{\zap@space#1 \@empty}%
+  \Jean@n=0 \@for\Jean@x:=\Jean@list\do{\advance\Jean@n by 1 }%
+  \Jean@i=0
+  \@for\Jean@x:=\Jean@list\do{%
+    \advance\Jean@i by 1
+    \ifnum\Jean@i>1 \ifnum\Jean@i=\Jean@n\ and \else, \fi\fi
+    \expandafter\JRef\expandafter{\Jean@x}}}
+
+% ------------------------------------------------------------- proof steps
+% Each step reads as English here and compiles to one Lean tactic.
+\newcommand{\Let}[1]{Fix $#1$.\ }
+\newcommand{\Assume}[1]{Assume $#1$.\ }
+\newcommand{\Take}[2]{Take $#1 = #2$.\ }
+\newcommand{\Split}{We prove each direction in turn.}
+\newcommand{\Minimality}[1]{By the minimality of $\min$ (\JRef{fact:min}), $#1$ does not satisfy its condition.\ }
+\newcommand{\Compute}{This follows by direct computation.\ }
+\newcommand{\Follows}[1]{\def\Jean@arg{#1}%
+  \ifx\Jean@arg\@empty This follows directly.\else This follows from \Jean@refs{#1}.\fi\ }
+\newcommand{\Lean}[1]{{\footnotesize\color{black!55}\texttt{\detokenize{#1}}}\ }
+
+% \Verify{e = v}: an equation that Lean checks by evaluating it.
+\newcommand{\Verify}[1]{$#1$\,\textcolor{green!50!black}{\checkmark}}

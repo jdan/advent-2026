@@ -1,0 +1,241 @@
+\documentclass[11pt]{article}
+\usepackage{jean}
+
+% ------------------------------------------------------------------ notation
+% Each \JeanRelation or \JeanFunction is both LaTeX notation and a Lean name:
+% \compat typesets as an asymptotic-equals sign and compiles to `compat`.
+\JeanRelation{\compat}{\asymp}
+\JeanRelation{\period}{\textnormal{is a period of}}
+\JeanRelation{\reproduces}{\textnormal{reproduces}}
+\JeanFunction{\valid}{valid}
+\JeanFunction{\cost}{cost}
+\JeanFunction{\first}{first}
+\JeanFunction{\pick}{pick}
+\JeanFunction{\canon}{canon}
+\newcommand{\unk}{\texttt{?}}
+
+\title{On the Shortest Instructions for Partially Legible Barcodes}
+\author{The Dock Elves of the Perilous Pier}
+\date{Advent of Code 2026, Day 4}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A barcode printer prints a barcode by repeating a short list of colour
+instructions until the barcode is long enough. Given barcodes in which some
+colours are unreadable, we ask for the fewest instructions that could have
+printed each one. We show that the answer is the least \emph{period} of the
+barcode, where unreadable positions may match anything, and that it can be
+found by trying each length in turn. Every definition in this paper is
+executable and every proof has been checked in Lean.
+\end{abstract}
+
+\section{Introduction}
+
+The shipping containers on the pier are labelled with barcodes: sequences of
+the colours \texttt{r}, \texttt{o}, \texttt{y}, \texttt{g}, \texttt{b} and
+\texttt{v}. The sea air has made some positions unreadable, which we write
+$\unk$. A barcode is printed from a list of instructions $w$, one colour each,
+by printing $w$ over and over and cutting the result to length.
+
+We model barcodes and instruction lists both as words over the alphabet
+$\Sigma$ of characters, and write $|s|$ for the length of $s$ and $s_i$ for its
+character at position $i$, counting from $0$.
+
+\section{Definitions}
+
+\begin{definition}[Compatible]\label{def:compat}
+Two characters are \emph{compatible} if either one is unreadable, or they are
+equal:
+\[ a \compat b \defiff a = \unk \lor b = \unk \lor a = b \qquad (a, b \in \Sigma). \]
+\end{definition}
+
+Compatibility is reflexive and symmetric, but not transitive:
+$\texttt{r} \compat \unk \compat \texttt{b}$, yet $\texttt{r}$ and $\texttt{b}$
+are not compatible. This is what makes the problem interesting.
+
+\begin{definition}[Instructions]\label{def:valid}
+A list of instructions names a colour at every step:
+\[ \valid(w) \defiff \forall k < |w|.\; w_k \ne \unk \qquad (w \in \Sigma^*). \]
+It \emph{reproduces} a barcode if, printed repeatedly, it agrees with every
+position of the barcode:
+\[ w \reproduces s \defiff \forall i < |s|.\; s_i \compat w_{i \bmod |w|} \qquad (w, s \in \Sigma^*). \]
+\end{definition}
+
+The question is how short $w$ can be. Rather than search over instruction
+lists, we look at the barcode alone.
+
+\begin{definition}[Period]\label{def:period}
+A number $p$ is a \emph{period} of $s$ if any two positions that are the same
+distance into a block of $p$ are compatible:
+\[ p \period s \defiff \forall i, j < |s|.\; i \equiv j \pmod{p} \implies s_i \compat s_j \qquad (p \in \N,\ s \in \Sigma^*). \]
+\end{definition}
+
+\begin{definition}[Cost]\label{def:cost}
+The \emph{cost} of a barcode is its least positive period:
+\[ \cost(s) \defeq \min\{\, p \in [1, |s|] \mid p \period s \,\} \qquad (s \in \Sigma^*). \]
+\end{definition}
+
+Here $\min$ is the bounded minimum of the Jean prelude, which tries each
+number in turn. All we need to know about it is the following.
+
+\begin{fact}[Bounded minimum]\label{fact:min}
+Let $m = \min\{\, x \in [a, b] \mid P(x) \,\}$ for some $a \le b$. Then
+$a \le m \le b + 1$; if $m \le b$ then $P(m)$ holds; and $P(x)$ fails for every
+$a \le x < m$.
+\end{fact}
+
+\section{Periods and instructions}
+
+The length of a barcode is always a period, so the minimum in
+\JRef{def:cost} is never empty.
+
+\begin{lemma}\label{lem:length-period}
+\[ \forall s \in \Sigma^*.\; |s| \period s \]
+\end{lemma}
+\begin{proof}
+Two positions below $|s|$ that agree modulo $|s|$ are the same position, and
+every character is compatible with itself. \Follows{def:period, def:compat}
+\end{proof}
+
+To turn a period into instructions, we read off, for each step $k$ of the
+instructions, the first legible colour in the barcode that this step prints.
+
+\begin{definition}[Canonical instructions]\label{def:canon}
+For a barcode $s$ and a length $p$, let
+\[ \first(s, p, k) \defeq \min\{\, j < |s| \mid j \bmod p = k \land s_j \ne \unk \,\} \qquad (s \in \Sigma^*,\ p, k \in \N), \]
+\[ \pick(s, p, k) \defeq \begin{cases}
+     s_{\first(s, p, k)} & \text{if } \first(s, p, k) < |s| \\
+     \texttt{r}          & \text{otherwise}
+   \end{cases} \qquad (s \in \Sigma^*,\ p, k \in \N), \]
+\[ \canon(s, p) \defeq \langle\, \pick(s, p, k) \mid k < p \,\rangle \qquad (s \in \Sigma^*,\ p \in \N). \]
+When step $k$ only ever prints unreadable positions, any colour will do, and we
+choose red.
+\end{definition}
+
+\begin{lemma}\label{lem:canon-length}
+\[ \forall s \in \Sigma^*.\; \forall p \in \N.\; |\canon(s, p)| = p \]
+\end{lemma}
+\begin{proof}
+\Follows{def:canon}
+\end{proof}
+
+\begin{lemma}\label{lem:canon-at}
+\[ \forall s \in \Sigma^*.\; \forall p \in \N.\; \forall k < p.\; \canon(s, p)_k = \pick(s, p, k) \]
+\end{lemma}
+\begin{proof}
+\Follows{def:canon}
+\end{proof}
+
+\begin{lemma}\label{lem:first-min}
+No legible colour comes before the first one:
+\[ \forall s \in \Sigma^*.\; \forall p, k, i \in \N.\; i < \first(s, p, k) \implies i \bmod p = k \implies s_i = \unk \]
+\end{lemma}
+\begin{proof}
+\Let{s, p, k, i}
+\Assume{i < \first(s, p, k)}
+\Minimality{i}
+\Follows{def:canon}
+\end{proof}
+
+\begin{lemma}\label{lem:first-found}
+\[ \forall s \in \Sigma^*.\; \forall p, k \in \N.\; \first(s, p, k) < |s| \implies \first(s, p, k) \bmod p = k \land s_{\first(s, p, k)} \ne \unk \]
+\end{lemma}
+\begin{proof}
+\Follows{def:canon, fact:min}
+\end{proof}
+
+\begin{lemma}\label{lem:pick-valid}
+The canonical instructions are legible:
+\[ \forall s \in \Sigma^*.\; \forall p, k \in \N.\; \pick(s, p, k) \ne \unk \]
+\end{lemma}
+\begin{proof}
+Either $\pick$ found a legible colour, or it chose red.
+\Follows{def:canon, lem:first-found}
+\end{proof}
+
+\begin{lemma}\label{lem:pick-compat}
+If $p$ is a period, the canonical instructions agree with every position:
+\[ \forall p \ge 1.\; \forall s \in \Sigma^*.\; p \period s \implies \forall i < |s|.\; s_i \compat \pick(s, p, i \bmod p) \]
+\end{lemma}
+\begin{proof}
+If $\first(s, p, i \bmod p)$ found a legible colour, it is in the same position
+modulo $p$ as $i$, so it is compatible with $s_i$ because $p$ is a period.
+Otherwise $s_i$ itself is unreadable, by \JRef{lem:first-min}.
+\Follows{def:canon, def:period, def:compat, lem:first-min, lem:first-found}
+\end{proof}
+
+\begin{theorem}[Periods are instruction lengths]\label{thm:period-iff}
+For $p \ge 1$, some valid list of $p$ instructions reproduces $s$ exactly when
+$p$ is a period of $s$:
+\[ \begin{aligned}
+  & \forall p \ge 1.\; \forall s \in \Sigma^*. \\
+  & \qquad (\exists w \in \Sigma^*.\; |w| = p \land \valid(w) \land w \reproduces s) \iff p \period s
+\end{aligned} \]
+\end{theorem}
+\begin{proof}
+\Let{p} \Assume{p \ge 1} \Let{s} \Split
+\begin{enumerate}
+\item[($\Rightarrow$)] Take positions $i \equiv j \pmod{p}$. Both are printed by
+  the same instruction $w_{i \bmod p}$, which is legible, so each of $s_i$ and
+  $s_j$ is either unreadable or equal to it.
+  \Follows{def:period, def:valid, def:compat}
+\item[($\Leftarrow$)] \Assume{p \period s}
+  \Take{w}{\canon(s, p)}
+  \Follows{def:valid, lem:canon-length, lem:canon-at, lem:pick-valid, lem:pick-compat}
+\end{enumerate}
+\end{proof}
+
+\section{The cost is optimal}
+
+\begin{theorem}[The cost is the least period]\label{thm:cost-optimal}
+\[ \begin{aligned}
+  & \forall s \in \Sigma^*.\; |s| \ge 1 \implies \\
+  & \qquad \cost(s) \period s \land 1 \le \cost(s) \\
+  & \qquad \land \forall q < \cost(s).\; q \ge 1 \implies \lnot (q \period s)
+\end{aligned} \]
+\end{theorem}
+\begin{proof}
+By \JRef{lem:length-period} the minimum is taken over a non-empty set.
+\Follows{def:cost, fact:min, lem:length-period}
+\end{proof}
+
+\begin{corollary}[The cost is the fewest instructions]\label{cor:cost-correct}
+Some valid list of $\cost(s)$ instructions reproduces $s$, and no shorter
+non-empty list does:
+\[ \begin{aligned}
+  & \forall s \in \Sigma^*.\; |s| \ge 1 \implies \\
+  & \qquad (\exists w \in \Sigma^*.\; |w| = \cost(s) \land \valid(w) \land w \reproduces s) \\
+  & \qquad \land \forall w \in \Sigma^*.\; |w| \ge 1 \implies \valid(w) \implies w \reproduces s \implies \cost(s) \le |w|
+\end{aligned} \]
+\end{corollary}
+\begin{proof}
+\Follows{thm:cost-optimal, thm:period-iff}
+\end{proof}
+
+\section{Results}
+
+\begin{example}
+The puzzle gives six barcodes, with these costs. Each line is checked by Lean,
+by evaluating both sides.
+\begin{center}
+\begin{tabular}{@{}l@{}}
+\Verify{\cost(\texttt{rgbrgbrgbr}) = 3} \\
+\Verify{\cost(\texttt{?rv}) = 2} \\
+\Verify{\cost(\texttt{o??v???y}) = 5} \\
+\Verify{\cost(\texttt{??bg?v??}) = 4} \\
+\Verify{\cost(\texttt{??b?????}) = 1} \\
+\Verify{\cost(\texttt{???}) = 1}
+\end{tabular}
+\end{center}
+Their total is $16$.
+\end{example}
+
+\begin{answer}
+By \JRef{cor:cost-correct}, the total number of instructions needed for the
+barcodes $\Input$ in the puzzle input is
+\[ \sum_{s \in \Input} \cost(s). \]
+\end{answer}
+
+\end{document}

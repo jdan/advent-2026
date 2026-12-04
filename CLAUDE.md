@@ -82,3 +82,14 @@ TreeScript is a compiler, not an interpreter. `treesc prog.tree < input` writes 
 - **Screenshots:** `screenshot()` dumps the screen through the debug log. `run.mjs` saves it as `<rom>-shotN.png`. Look at the PNGs to check graphics changes.
 - **`.gba` and `.sav` files** (mGBA writes a `.sav` next to any ROM it runs) are gitignored. The `.gba` files contain puzzle input. `screenshots/` holds only the example maps from the puzzle text.
 
+### Jean (day 4) specifics
+
+Jean is a compiler from a LaTeX paper (`part1.tex`) to Lean 4. Use `./jean paper.tex < input` to run it, not `jeanc` directly: the script compiles, runs `lean -DwarningAsError=true`, audits axioms, and prints the answer. The host interface is `plat_out`, `plat_err` and `plat_fail`, and `jean_compile(name, tex, len, input, len)`.
+
+- **Toolchain.** `lean-toolchain` pins Lean 4.36.0 through elan. That toolchain's `bin/` also ships `leanchecker`, `leanchecker-paranoid`, `leanexport` and `nanoda_bin`, which `./jean --pedantic` runs. `lean4lean` in 4.36.0 can't read its own `.olean`s ("incompatible header"), so it isn't used. There is no Mathlib; the prelude (`src/prelude.lean`, embedded via `xxd -i`) is plain core Lean.
+- **Proofs are mostly `grind`.** `\Follows{labels}` becomes `grind [names]`, where each label maps to the Lean names it defines. When `grind` fails, split the argument into smaller lemmas in the paper rather than reaching for `\Lean{...}`. `grind` can't instantiate `∀ q, ... → ¬ P q` with a λ `P`, which is why `\Minimality{i}` exists.
+- **Lean 4.36 deprecates many lemma names** (`if_pos`, `if_true` ...), and warnings are errors, so prefer `split` and `simp only [..., ↓reduceIte]` in the prelude.
+- **Prototype first.** For new maths, write the target Lean by hand in the scratchpad and check it with `lean -DwarningAsError=true`, then write the paper.
+- **Verify a change** with `./jean part1.tex < test.in` (16) and `--pedantic`, check that `node jeanc.mjs` output is byte-identical to `./build/jeanc`, and render `./jean --pdf part1.tex` to look at it. BasicTeX lacks `cleveref` and `enumitem`. Write references as `\JRef{lem:x}`, not `\autoref`, which names the shared theorem counter wrongly.
+- **`part1.pdf` is committed.** It doesn't contain the input.
+

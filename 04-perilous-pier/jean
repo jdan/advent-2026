@@ -1,0 +1,80 @@
+#!/bin/sh
+# Run a Jean paper:  ./jean [--pedantic] [--pdf] paper.tex < input.txt
+#
+#   1. jeanc translates the paper to Lean (build/<paper>/Paper.lean), with the
+#      puzzle input from stdin embedded for the answer.
+#   2. Lean checks it with warnings as errors (so no `sorry`), and prints the
+#      answer.
+#   3. Every theorem may depend only on Lean's three standard axioms: no
+#      sorryAx, no native_decide (Lean.ofReduceBool), no trustCompiler.
+#   --pedantic: 4. the compiled proofs are re-checked by three more kernels:
+#      leanchecker, leanchecker-paranoid and nanoda (an independent checker
+#      in Rust), all of which ship with the pinned Lean toolchain.
+#   --pdf: typeset the paper as <paper>.pdf instead (needs no input).
+set -e
+cd "$(dirname "$0")"
+pedantic=0 pdf=0
+while [ $# -gt 1 ]; do
+  case $1 in
+    --pedantic) pedantic=1 ;;
+    --pdf) pdf=1 ;;
+    *) break ;;
+  esac
+  shift
+done
+tex=${1:?usage: ./jean [--pedantic] [--pdf] paper.tex < input.txt}
+[ -f "$tex" ] || { echo "jean: no such file: $tex" >&2; exit 2; }
+name=$(basename "$tex" .tex)
+
+if [ $pdf = 1 ]; then
+  mkdir -p build/tex
+  for pass in 1 2; do   # twice, for the references
+    pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build/tex "$tex" > build/tex/$name.console 2>&1 ||
+      { grep -A3 '^!' build/tex/$name.console >&2; exit 1; }
+  done
+  cp build/tex/$name.pdf "$name.pdf"
+  echo "wrote $name.pdf"
+  exit 0
+fi
+
+make -s build/jeanc
+dir=build/$name
+rm -rf "$dir" && mkdir -p "$dir"
+./build/jeanc "$tex" -o "$dir/Paper.lean"
+cd "$dir"
+export LEAN_PATH="$PWD:$(lean --print-libdir)"
+# Lean's messages point into Paper.lean; prefix each with the paper's line,
+# from the "-- paper.tex:N" comments that jeanc writes.
+status=0
+lean -DwarningAsError=true -o Paper.olean Paper.lean > lean.txt 2>&1 || status=$?
+awk 'BEGIN { while ((getline l < "Paper.lean") > 0) {
+         n++; if (match(l, /-- [^ ]*\.tex:[0-9]+/)) loc = substr(l, RSTART + 3, RLENGTH - 3); at[n] = loc } }
+     match($0, /^Paper\.lean:[0-9]+:/) { split($0, a, ":"); if (at[a[2]] != "") { print at[a[2]] ": " $0; next } }
+     { print }' lean.txt
+[ $status = 0 ] || exit $status
+
+# The axioms each theorem rests on.
+theorems=$(sed -n 's/^-- jean-theorems://p' Paper.lean)
+{ echo "import Paper"; for t in $theorems; do echo "#print axioms $t"; done; } > Axioms.lean
+lean Axioms.lean > axioms.txt
+bad=$(grep -v -e 'does not depend on any axioms' -e 'depends on axioms: \[\(propext\|Classical.choice\|Quot.sound\)\(, \(propext\|Classical.choice\|Quot.sound\)\)*\]' axioms.txt || true)
+if [ -n "$bad" ]; then echo "jean: a theorem uses more than the standard axioms:" >&2; echo "$bad" >&2; exit 1; fi
+
+[ $pedantic = 1 ] || exit 0
+bin="$(lean --print-prefix)/bin"
+n=$(echo $theorems | wc -w | tr -d ' ')
+"$bin/leanchecker" Paper
+echo "leanchecker: ok" >&2
+"$bin/leanchecker-paranoid" Paper
+echo "leanchecker-paranoid: ok" >&2
+"$bin/leanexport" Paper -- $theorems > export.ndjson 2> export.err
+if [ -s export.err ]; then cat export.err >&2; exit 1; fi
+cat > nanoda.json <<JSON
+{ "export_file_path": "$PWD/export.ndjson", "use_stdin": false,
+  "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"],
+  "unpermitted_axiom_hard_error": true, "nat_extension": true, "string_extension": true,
+  "pp_declars": [], "print_success_message": true }
+JSON
+"$bin/nanoda_bin" nanoda.json > nanoda.txt 2>&1 || { cat nanoda.txt >&2; exit 1; }
+grep -q 'with no typechecker errors' nanoda.txt || { cat nanoda.txt >&2; exit 1; }
+echo "nanoda: ok ($(grep -o 'Checked [0-9]* declarations' nanoda.txt | grep -o '[0-9]*') declarations behind $n theorems)" >&2

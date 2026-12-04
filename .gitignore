@@ -3,3 +3,5 @@ input.txt
 *.gba
 *.sav
 *-shot*.png
+.DS_Store
+.idea
