@@ -13,6 +13,12 @@
  *   fact environments                             results from the Jean prelude
  *   \Verify{e}                                    a checked equation
  *   the answer environment                        evaluated on the input
+ *   \JeanCite{part1}                              another paper, imported
+ *   \Apply{lem:x}{i = j}                          the lemma, with i := j
+ *
+ * Each paper is a Lean module: part2.tex becomes Part2.lean, namespace Part2,
+ * importing the prelude (Jean) and every paper it cites. A cited paper's
+ * notation and labels are read from its source, through plat_read.
  *
  * Maths is parsed by recursive descent straight into Lean source text. Every
  * compound expression is parenthesised, so precedence never has to be
@@ -170,7 +176,7 @@ static int group_cs(int p, int end, int *ns, int *nn) {
 /* ----------------------------------------------------------------- symbols */
 
 enum { SYM_MACRO, SYM_REL, SYM_FUN };
-typedef struct { const char *name; int len; int kind; int a, b; } Sym;   /* a, b: macro body */
+typedef struct { const char *name; int len; int kind; int a, b; const char *src; int cited; } Sym;   /* a, b: macro body in src */
 static Sym syms[512];
 static int nsyms;
 
@@ -184,25 +190,43 @@ static Sym *lookup(const char *name, int len) {
     return 0;
 }
 
+static int citing;   /* reading a cited paper? */
+
 static void define(int pos, int ns, int nn, int kind, int a, int b) {
-    if (lookup(src + ns, nn)) die(pos, "\\%S is defined twice", src + ns, nn);
+    Sym *old = lookup(src + ns, nn);
+    if (old && old->cited && !citing && old->kind == kind && kind != SYM_MACRO) return;   /* restated notation */
+    if (old && old->cited && kind == SYM_MACRO) { old->a = a; old->b = b; old->src = src; old->cited = citing; return; }
+    if (old) die(pos, "\\%S is defined twice", src + ns, nn);
     if (nsyms == 512) die(pos, "too many definitions");
-    syms[nsyms++] = (Sym){ src + ns, nn, kind, a, b };
+    syms[nsyms++] = (Sym){ src + ns, nn, kind, a, b, src, citing };
 }
 
 /* Labels: what each \label names in Lean, for \Follows. */
-typedef struct { const char *label; char *names; int pos; } Label;
+typedef struct { const char *label; char *names; int pos; int thm; } Label;   /* thm: names one theorem */
 static Label labels[512];
 static int nlabels;
+
+static char *module;       /* this paper's Lean module and namespace: Part1 */
+static const char *label_prefix = "";   /* "part1:" while reading a cited paper */
 
 static Label *find_label(const char *s, int n) {
     for (int i = 0; i < nlabels; i++) if (eqn(s, n, labels[i].label)) return &labels[i];
     return 0;
 }
+/* A reference in the paper being read: inside a cited paper, its own labels
+ * carry its prefix. */
+static Label *find_ref(const char *s, int n) {
+    if (!*label_prefix) return find_label(s, n);
+    char *full = fmt("%s%S", label_prefix, s, n);
+    return find_label(full, slen(full));
+}
 
 /* ----------------------------------------------------------------- output */
 
-static Buf body;           /* the paper's Lean, inside namespace Paper */
+static Buf imports;        /* import lines for the cited papers */
+static Buf cites;          /* their file names, for the driver: " part1" */
+static Buf opens;          /* and their namespaces */
+static Buf body;           /* the paper's Lean, inside its namespace */
 static Buf theorems;       /* names for the external checkers */
 static Buf answer;         /* the #eval */
 
@@ -241,7 +265,11 @@ static void tokenize(int a, int b, int depth, int at) {
             if (q > b) q = b, nn = b - ns;
             if (is_spacing(src + ns, nn)) { p = q; continue; }
             Sym *m = lookup(src + ns, nn);
-            if (m && m->kind == SYM_MACRO) { tokenize(m->a, m->b, depth + 1, depth ? at : p); p = q; continue; }
+            if (m && m->kind == SYM_MACRO) {
+                char *saved = src; src = (char *)m->src;
+                tokenize(m->a, m->b, depth + 1, depth ? at : p);
+                src = saved; p = q; continue;
+            }
             push_tok(T_CS, src + ns, nn, depth ? at : p);
             p = q;
             continue;
@@ -312,6 +340,7 @@ static void expect_cs(const char *name) {
 static char *parse_expr(void);
 static char *parse_add(void);
 static char *parse_mul(void);
+static char *parse_post(void);
 
 /* A variable: a letter, possibly with primes, or a Greek letter. */
 static const char *greek[] = { "alpha", "α", "beta", "β", "gamma", "γ", "delta", "δ", "epsilon", "ε",
@@ -346,7 +375,7 @@ static char *parse_type(void) {
         next();
         if (is_ch(peek(), '{')) { next(); expect_ch('*'); expect_ch('}'); }
         else expect_ch('*');
-        ty = fmt("(List %s)", ty);
+        ty = fmt("(Array %s)", ty);
     }
     return ty;
 }
@@ -480,7 +509,7 @@ static char *parse_atom(void) {
         next();
         char *e = parse_expr();
         expect_ch('|');
-        return fmt("(List.length %s)", e);
+        return fmt("(Array.size %s)", e);
     }
     if (t->kind != T_CS) die(t->pos, "unexpected %s", show(t));
     next();
@@ -491,7 +520,7 @@ static char *parse_atom(void) {
     if (is_cs(t, "texttt")) {
         char *s = raw_group();
         int n = slen(s);
-        return n == 1 ? lean_char(s[0]) : fmt("(String.toList %s)", lean_string(s, n));
+        return n == 1 ? lean_char(s[0]) : fmt("(Jean.str %s)", lean_string(s, n));
     }
     if (is_cs(t, "sum")) {
         expect_ch('_');
@@ -503,6 +532,23 @@ static char *parse_atom(void) {
         char *e = parse_mul();
         return fmt("(List.sum (List.map (fun %s => %s) %s))", v, e, set);
     }
+    if (is_cs(t, "Concat")) {       /* \Concat_{x \in S} e: arrays one after another */
+        expect_ch('_');
+        expect_ch('{');
+        char *v = parse_var();
+        expect_cs("in");
+        char *set = parse_expr();
+        expect_ch('}');
+        char *e = parse_post();
+        return fmt("(Jean.concat (List.map (fun %s => %s) %s))", v, e, set);
+    }
+    if (is_cs(t, "lfloor")) {       /* \lfloor a / b \rfloor */
+        char *num = parse_add();
+        expect_ch('/');
+        char *den = parse_add();
+        expect_cs("rfloor");
+        return fmt("(%s / %s)", num, den);
+    }
     if (is_cs(t, "langle")) {
         int saved = mid_is_sep;
         mid_is_sep = 1;              /* here \mid separates, rather than meaning "divides" */
@@ -513,7 +559,7 @@ static char *parse_atom(void) {
         expect_ch('<');
         char *n = parse_add();
         expect_cs("rangle");
-        return fmt("(List.map (fun %s => %s) (List.range %s))", v, e, n);
+        return fmt("(Jean.tabulate %s (fun %s => %s))", n, v, e);
     }
     if (is_cs(t, "begin")) {
         tp--;
@@ -546,7 +592,7 @@ static char *parse_post(void) {
         if (is_ch(peek(), '{')) { next(); i = parse_expr(); expect_ch('}'); }
         else if (peek()->kind == T_NUM) { Tok *t = next(); i = fmt("%S", t->s, t->n); }
         else i = parse_var();
-        a = fmt("(List.getD %s %s default)", a, i);
+        a = fmt("(Jean.nth %s %s)", a, i);
     }
     return a;
 }
@@ -567,6 +613,7 @@ static char *parse_add(void) {
         Tok *t = peek();
         if (is_ch(t, '+')) { next(); l = fmt("(%s + %s)", l, parse_mul()); }
         else if (is_ch(t, '-')) { next(); l = fmt("(%s - %s)", l, parse_mul()); }
+        else if (is_cs(t, "cat")) { next(); l = fmt("(%s ++ %s)", l, parse_mul()); }
         else return l;
     }
 }
@@ -711,10 +758,11 @@ static char *label_name(int la, int lb) {
     return b.p;
 }
 
-static Label *new_label(int la, int lb, char *names) {
-    if (find_label(src + la, lb - la)) die(la, "the label %S is used twice", src + la, lb - la);
+static Label *new_label(int la, int lb, char *names, int thm) {
+    char *label = fmt("%s%S", label_prefix, src + la, lb - la);
+    if (find_label(label, slen(label))) die(la, "the label %s is used twice", label);
     if (nlabels == 512) die(la, "too many labels");
-    labels[nlabels] = (Label){ fmt("%S", src + la, lb - la), names, la };
+    labels[nlabels] = (Label){ label, names, la, thm };
     return &labels[nlabels++];
 }
 
@@ -789,6 +837,7 @@ static void definition(int a, int b) {
         }
         char *name = ident(s->name, s->len);
         line_comment(ch[i].a);
+        char *qualified = fmt("%s.%s", module, name);
         if (prop) {
             puts_(&body, fmt("def %s%s : Prop :=\n  %s\n", name, sig.p ? sig.p : "", rhs));
             puts_(&body, fmt("instance%s : Decidable (%s%s) := by unfold %s; infer_instance\n",
@@ -796,12 +845,12 @@ static void definition(int a, int b) {
         } else
             puts_(&body, fmt("def %s%s :=\n  %s\n", name, sig.p ? sig.p : "", rhs));
         if (names.n) puts_(&names, ", ");
-        puts_(&names, name);
+        puts_(&names, qualified);
         defined++;
     }
     if (!defined) die(a, "this definition has no formula with \\defeq or \\defiff");
     int la, lb;
-    if (find_label_in(a, b, &la, &lb)) new_label(la, lb, names.p);
+    if (find_label_in(a, b, &la, &lb)) new_label(la, lb, names.p, 0);
 }
 
 /* Facts are proved in the Jean prelude. */
@@ -810,8 +859,12 @@ static void fact(int a, int b) {
     if (!find_label_in(a, b, &la, &lb)) die(a, "a fact needs a \\label, like \\label{fact:min}");
     char *name = label_name(la, lb);
     if (eqn(name, slen(name), "min"))
-        new_label(la, lb, "Jean.least_le, Jean.least_min, Jean.least_found");
-    else die(la, "the Jean prelude has no fact called %s (it has: min)", name);
+        new_label(la, lb, "Jean.least_le, Jean.least_min, Jean.least_found", 0);
+    else if (eqn(name, slen(name), "min_congr"))
+        new_label(la, lb, "Jean.least_congr", 0);
+    else if (eqn(name, slen(name), "div"))
+        new_label(la, lb, "Jean.mod_add_div, Jean.div_le_self, Jean.mul_le_mul_left', Jean.add_mul_mod", 0);
+    else die(la, "the Jean prelude has no fact called %s (it has: min, min-congr, div)", name);
 }
 
 /* ---------------------------------------------------------------- proofs */
@@ -840,7 +893,7 @@ static char *follows(int a, int b) {
         int e = q;
         while (e > p && is_space(src[e - 1])) e--;
         if (e > p) {
-            Label *l = find_label(src + p, e - p);
+            Label *l = find_ref(src + p, e - p);
             if (!l) die(p, "no \\label{%S} before this proof", src + p, e - p);
             if (names.n) puts_(&names, ", ");
             puts_(&names, l->names);
@@ -895,6 +948,22 @@ static void proof_steps(int a, int b) {
             char *v = parse_var();
             end_math();
             step(p, level, fmt("have := Jean.least_min_at %s (by assumption)", v));
+        } else if (eqn(cs, nn, "Apply")) {
+            q = read_group(q, b, &ga, &gb);
+            q = read_group(q, b, &gc, &gd);
+            Label *l = find_ref(src + ga, gb - ga);
+            if (!l) die(ga, "no \\label{%S} before this proof", src + ga, gb - ga);
+            if (!l->thm) die(ga, "\\Apply needs a lemma or theorem, not %S", src + ga, gb - ga);
+            Buf v = {0};
+            puts_(&v, fmt("have := %s", l->names));
+            start_math(gc, gd);
+            do {   /* x = e: the lemma's variable x at e; the others stay quantified */
+                char *x = parse_var();
+                expect_ch('=');
+                puts_(&v, fmt(" (%s := %s)", x, parse_expr()));
+            } while (is_ch(peek(), ',') && (next(), 1));
+            end_math();
+            step(p, level, v.p);
         } else if (eqn(cs, nn, "Compute")) {
             step(p, level, "decide");
         } else if (eqn(cs, nn, "Lean")) {
@@ -943,7 +1012,7 @@ static void theorem(int a, int b) {
     pending_stmt = math_arg(ch[d].a, ch[d].b);
     pending_pos = a;
     pending_thm = 1;
-    new_label(la, lb, pending_name);
+    new_label(la, lb, fmt("%s.«%s»", module, pending_name), 1);
 }
 
 static void proof_env(int a, int b) {
@@ -951,7 +1020,7 @@ static void proof_env(int a, int b) {
     proof_steps(a, b);
     line_comment(pending_pos);
     puts_(&body, fmt("theorem «%s» :\n    %s := by\n%s", pending_name, pending_stmt, proof.p));
-    puts_(&theorems, fmt(" Paper.%s", pending_name));
+    puts_(&theorems, fmt(" %s.%s", module, pending_name));
     pending_thm = -1;
 }
 
@@ -961,7 +1030,7 @@ static void verify(int a, int b) {
     char *name = fmt("verify_%d", ++nverify);
     line_comment(a);
     puts_(&body, fmt("theorem «%s» : %s := by decide\n", name, e));
-    puts_(&theorems, fmt(" Paper.%s", name));
+    puts_(&theorems, fmt(" %s.%s", module, name));
 }
 
 static void answer_env(int a, int b) {
@@ -999,9 +1068,9 @@ static int find_end(int p, int na, int nb, int *content_end) {
     die(na, "\\begin{%S} is never closed", src + na, nb - na);
 }
 
-void jean_compile(const char *name, const char *tex, int texlen, const char *input, int inlen) {
+/* Load a paper: blank out comments, keeping offsets (and so line numbers). */
+static void load(const char *name, const char *tex, int texlen) {
     file = name;
-    /* Blank out comments, keeping offsets (and so line numbers) the same. */
     src = alloc(texlen + 1);
     srclen = texlen;
     for (int i = 0; i < texlen; i++) {
@@ -1010,8 +1079,26 @@ void jean_compile(const char *name, const char *tex, int texlen, const char *inp
         else src[i] = tex[i];
     }
     src[texlen] = 0;
+}
 
-    /* Notation, anywhere in the file. */
+/* The Lean module for a paper: part2.tex -> Part2. */
+static char *module_of(const char *name, int n) {
+    int a = 0;
+    for (int i = 0; i < n; i++) if (name[i] == '/') a = i + 1;
+    int b = n;
+    if (b - a > 4 && eqn(name + b - 4, 4, ".tex")) b -= 4;
+    Buf m = {0};
+    for (int i = a; i < b; i++) {
+        char c = name[i];
+        if (!is_letter(c) && !is_digit(c) && c != '_') c = '_';
+        if (i == a && c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
+        putc_(&m, c);
+    }
+    if (!m.n || !is_letter(m.p[0])) die(-1, "a paper's file name must start with a letter");
+    return m.p;
+}
+
+static void notation(void) {
     for (int p = 0; p < srclen; p++) {
         if (src[p] != '\\') continue;
         int ns, nn, q = read_cs(p, &ns, &nn), cs = ns, cn = nn, ga, gb;
@@ -1028,8 +1115,9 @@ void jean_compile(const char *name, const char *tex, int texlen, const char *inp
         }
         p = q - 1;
     }
+}
 
-    /* The document. */
+static void document(int library) {
     for (int p = 0; p < srclen; p++) {
         if (src[p] != '\\') continue;
         int ns, nn, q = read_cs(p, &ns, &nn), ga, gb;
@@ -1047,7 +1135,7 @@ void jean_compile(const char *name, const char *tex, int texlen, const char *inp
                 else if (kind == 2) theorem(a, b);
                 else if (kind == 3) proof_env(a, b);
                 else if (kind == 4) fact(a, b);
-                else answer_env(a, b);
+                else if (!library) answer_env(a, b);
             }
         } else if (eqn(src + ns, nn, "Verify")) {
             q = read_group(q, srclen, &ga, &gb);
@@ -1056,19 +1144,79 @@ void jean_compile(const char *name, const char *tex, int texlen, const char *inp
         p = q - 1;
     }
     if (pending_thm >= 0) die(pending_pos, "this result has no proof");
+}
+
+static void cite_papers(int depth);
+
+/* \JeanCite{part1}: read part1.tex for its notation and labels (as part1:...),
+ * and import its module. Its Lean output is thrown away: the cited paper is
+ * built, and checked, on its own. */
+static void cite(int pos, const char *key, int n, int depth) {
+    if (depth > 8) die(pos, "papers cite each other too deeply");
+    char *path = fmt("%S.tex", key, n);
+    const char *text;
+    int len = plat_read(path, slen(path), &text);
+    if (len < 0) die(pos, "can't read %s, cited here", path);
+    const char *s_file = file; char *s_src = src; int s_len = srclen;
+    char *s_module = module; const char *s_prefix = label_prefix; int s_citing = citing;
+    Buf s_body = body, s_thms = theorems, s_imports = imports, s_opens = opens, s_cites = cites;
+    int s_verify = nverify;
+    body = theorems = imports = opens = cites = (Buf){0};
+    nverify = 0;
+    module = module_of(path, slen(path));
+    label_prefix = fmt("%S:", key, n);
+    citing = 1;
+    load(path, text, len);
+    cite_papers(depth + 1);
+    notation();
+    document(1);
+    char *cited = module;
+    file = s_file; src = s_src; srclen = s_len;
+    module = s_module; label_prefix = s_prefix; citing = s_citing;
+    body = s_body; theorems = s_thms; imports = s_imports; opens = s_opens; cites = s_cites;
+    nverify = s_verify;
+    puts_(&imports, fmt("import %s\n", cited));
+    puts_(&opens, fmt(" %s", cited));
+    puts_(&cites, fmt(" %S", key, n));
+}
+
+static void cite_papers(int depth) {
+    for (int p = 0; p < srclen; p++) {
+        if (src[p] != '\\') continue;
+        int ns, nn, q = read_cs(p, &ns, &nn), ga, gb;
+        if (eqn(src + ns, nn, "JeanCite")) {
+            q = read_group(q, srclen, &ga, &gb);
+            cite(p, src + ga, gb - ga, depth);
+        }
+        p = q - 1;
+    }
+}
+
+void jean_compile(const char *name, const char *tex, int texlen, const char *input, int inlen, int library) {
+    module = module_of(name, slen(name));
+    load(name, tex, texlen);
+    cite_papers(0);
+    notation();
+    document(library);
 
     Buf out = {0};
     puts_(&out, fmt("-- Generated by jeanc from %s: edit the paper, not this file.\n", file));
-    puts_(&out, fmt("-- jean-theorems:%s\n\n", theorems.p ? theorems.p : ""));
-    put(&out, (const char *)prelude_lean, (int)prelude_lean_len);
-    puts_(&out, "\nnamespace Paper\nopen Jean\n");
+    puts_(&out, fmt("-- jean-theorems:%s\n", theorems.p ? theorems.p : ""));
+    puts_(&out, fmt("-- jean-cites:%s\n", cites.p ? cites.p : ""));
+    puts_(&out, "import Jean\n");
+    if (imports.p) puts_(&out, imports.p);
+    puts_(&out, fmt("\nnamespace %s\nopen Jean%s\n", module, opens.p ? opens.p : ""));
     if (body.p) puts_(&out, body.p);
-    if (answer.p) {
+    if (answer.p && !library) {
         puts_(&out, "\n-- The puzzle input.\ndef jeanInput : String := ");
         puts_(&out, lean_string(input, inlen));
         puts_(&out, "\n");
         puts_(&out, answer.p);
     }
-    puts_(&out, "\nend Paper\n");
+    puts_(&out, fmt("\nend %s\n", module));
     plat_out(out.p, out.n);
+}
+
+void jean_prelude(void) {
+    plat_out((const char *)prelude_lean, (int)prelude_lean_len);
 }

@@ -10,9 +10,18 @@ file:
 Lean then checks every proof in the paper and evaluates the answer on the
 puzzle input. Written for [Day 4: Perilous Pier](https://adventofcode.com/2026/day/4).
 
-**Read the solution: [part1.pdf](part1.pdf).** It's four pages long. Its
-corollary proves that the answer it computes really is the fewest
-instructions.
+**Read the solutions: [part1.pdf](part1.pdf) and [part2.pdf](part2.pdf).**
+Each is four pages long, and each ends with a corollary proving that the
+answer it computes really is the fewest instructions.
+
+Part 2 is a sequel that **cites** Part 1, as one paper cites another. Its
+bibliography lists Part 1, and references like "[1, Theorem 14]" carry Part 1's
+real numbers. In Lean, `Part2` imports the `Part1` module, so a citation uses
+Part 1's checked proof. Part 2 joins the input into one barcode of about 24,000
+characters, where Part 1's all-pairs period test is far too slow. It proves
+that a faster test accepts exactly the same periods
+(`\Follows{def:fits, part1:def:period, …}`), and computes the answer that way
+in about two seconds.
 
 ```latex
 \begin{definition}[Period]\label{def:period}
@@ -39,17 +48,17 @@ By \JRef{lem:length-period} the minimum is taken over a non-empty set.
 `jeanc` turns that into:
 
 ```lean
-def «period» («p» : Nat) («s» : (List Char)) : Prop :=
-  (∀ «i», «i» < (List.length «s») → (∀ «j», «j» < (List.length «s») →
-    ((«i» % «p» = «j» % «p») → («compat» (List.getD «s» «i» default) (List.getD «s» «j» default)))))
-instance («p» : Nat) («s» : (List Char)) : Decidable («period» «p» «s») := by unfold «period»; infer_instance
+def «period» («p» : Nat) («s» : (Array Char)) : Prop :=
+  (∀ «i», «i» < (Array.size «s») → (∀ «j», «j» < (Array.size «s») →
+    ((«i» % «p» = «j» % «p») → («compat» (Jean.nth «s» «i») (Jean.nth «s» «j»)))))
+instance («p» : Nat) («s» : (Array Char)) : Decidable («period» «p» «s») := by unfold «period»; infer_instance
 
-def «cost» («s» : (List Char)) :=
-  (Jean.least 1 ((List.length «s») + 1) (fun «p» => («period» «p» «s»)))
+def «cost» («s» : (Array Char)) :=
+  (Jean.least 1 ((Array.size «s») + 1) (fun «p» => («period» «p» «s»)))
 
 theorem «cost_optimal» :
-    (∀ «s» : (List Char), (((List.length «s») ≥ 1) → ... )) := by
-  grind [«cost», Jean.least_le, Jean.least_min, Jean.least_found, length_period]  -- part1.tex:194
+    (∀ «s» : (Array Char), (((Array.size «s») ≥ 1) → ... )) := by
+  grind [Part1.«cost», Jean.least_le, Jean.least_min, Jean.least_found, Part1.«length_period»]  -- part1.tex:201
 ```
 
 ## Running it
@@ -59,12 +68,15 @@ make                                # build/jeanc (the compiler)
 make wasm                           # build/jeanc.wasm (~60 KB, no WASI)
 
 ./jean part1.tex < test.in          # check every proof, then print the answer → 16
-pbpaste | ./jean part1.tex          # the puzzle input, from the clipboard
-pbpaste | ./jean --pedantic part1.tex   # ... and re-check with three more kernels
-./jean --pdf part1.tex              # typeset part1.pdf
+./jean part2.tex < test2.in         # part 2's example (it has its own) → 16
+pbpaste | ./jean part2.tex          # the puzzle input, from the clipboard
+pbpaste | ./jean --pedantic part2.tex   # ... and re-check with three more kernels
+./jean --pdf part2.tex              # typeset part1.pdf, then part2.pdf
 
-./build/jeanc part1.tex < test.in   # just the Lean, on stdout
+./build/jeanc part1.tex < test.in   # just the Lean module, on stdout
 node jeanc.mjs part1.tex < test.in  # the same, with the wasm compiler
+./build/jeanc --library part1.tex   # the module without the answer, as part2 imports it
+./build/jeanc --prelude             # the Jean prelude module
 ```
 
 `./jean` needs [elan](https://github.com/leanprover/elan). The
@@ -96,8 +108,9 @@ that ships in the Lean 4.36 toolchain:
 | `leanchecker-paranoid` | the same, with the kernel's extra sanity checks |
 | `nanoda` | an independent type checker [written in Rust](https://github.com/ammkrn/nanoda_lib). It reads the theorems through `leanexport`, with **only the three standard axioms permitted** |
 
-On the example, that's 16 theorems resting on 4,817 declarations. The whole
-`--pedantic` run takes about 5 seconds. The toolchain also ships `lean4lean`, a kernel written in
+On part 2's example, that's 29 theorems (16 from part 1, 13 from part 2)
+resting on 5,070 declarations. The whole `--pedantic` run takes about 8
+seconds. The toolchain also ships `lean4lean`, a kernel written in
 Lean, but its build in 4.36.0 can't read 4.36.0 `.olean` files ("incompatible
 header"), so it isn't used. nanoda needs its Nat and String extensions turned
 on: it refuses any export that contains a numeric literal otherwise.
@@ -116,8 +129,9 @@ A Jean program is an ordinary LaTeX document that uses `\usepackage{jean}`.
 | ... with `x \r y \defiff P` | `def r ... : Prop := P`, plus a `Decidable` instance |
 | a `lemma`, `theorem` or `corollary` with one display `\[ P \]` and a `\label{lem:name}` | `theorem name : P` |
 | the `proof` after it | the tactic proof, one tactic per step |
-| a `fact` with `\label{fact:min}` | the prelude's lemmas about `\min` |
-| `\Verify{\cost(\texttt{???}) = 1}` | `theorem verify_N : cost "???".toList = 1 := by decide` |
+| a `fact` with `\label{fact:min}` | the prelude's lemmas about `\min`. Also `fact:min-congr` (equivalent conditions have equal minimums) and `fact:div` (division and remainders) |
+| `\JeanCite{part1}` | `import Part1`: labels in `part1.tex` become `part1:lem:x` |
+| `\Verify{\cost(\texttt{???}) = 1}` | `theorem verify_N : cost (Jean.str "???") = 1 := by decide` |
 | the `answer` environment's display | `#eval`, on the puzzle input |
 
 A definition environment can define several things: every formula in it that
@@ -128,18 +142,19 @@ unfolds all of them.
 
 | Notation | Meaning |
 | --- | --- |
-| `\N`, `\Sigma`, `T^*` | types: natural numbers, characters, lists of `T` |
+| `\N`, `\Sigma`, `T^*` | types: natural numbers, characters, arrays of `T` |
 | `\forall x \in T.\;`, `\forall i, j < n.\;`, `\forall p \ge 1.\;` | for all (the body runs to the end of the formula or bracket) |
 | `\exists w \in T.\;`, `\exists i < n.\;` | there exists |
 | `\iff`, `\implies`, `\lor`, `\land`, `\lnot` | logic, loosest first |
 | `=`, `\ne`, `<`, `\le`, `>`, `\ge`, `\in` | comparisons. They chain: `1 \le p \le n` |
 | `a \equiv b \pmod{m}`, `a \bmod m`, `m \mid n` | modular arithmetic |
-| `+`, `-`, `\cdot` | arithmetic on ℕ (`-` stops at 0, as in Lean) |
+| `+`, `-`, `\cdot`, `\lfloor a / b \rfloor` | arithmetic on ℕ (`-` stops at 0, as in Lean) |
 | `\|s\|`, `s_i`, `s_{e}` | length, and the character at position `i` (from 0) |
 | `\texttt{r}`, `\texttt{rgb}` | a character, a string |
 | `\min\{ x \in [a, b] \mid P \}`, `\min\{ x < n \mid P \}` | the least `x` in range with `P`, or one past the end if there's none |
 | `\sum_{x \in S} e` | sum over a list |
-| `\langle e \mid k < n \rangle` | the list `e(0), …, e(n − 1)` |
+| `\langle e \mid k < n \rangle` | the array `e(0), …, e(n − 1)` |
+| `s \cat t`, `\Concat_{x \in S} e` | concatenation, of two strings or of a whole list |
 | `\begin{cases} a & \text{if } c \\ b & \text{otherwise} \end{cases}` | if-then-else |
 | `\Input` | the puzzle input, as a list of lines |
 
@@ -161,6 +176,7 @@ tactic. Any other prose in a proof is for the human reader.
 | `\Split` | We prove each direction in turn. | `constructor`, then one `\item` per goal |
 | `\Follows{def:a, lem:b}` | This follows from Definition 2 and Lemma 5. | `grind [a, b]` |
 | `\Minimality{i}` | By the minimality of min (Fact 5), *i* does not satisfy its condition. | the prelude's minimality lemma, at *i* |
+| `\Apply{lem:x}{j = i - p}` | We apply Lemma 10 with *j = i − p*. | `have := x (j := i - p)`; the lemma's hypotheses stay as premises for the next step |
 | `\Compute` | This follows by direct computation. | `decide` |
 | `\Lean{tactic}` | the tactic, small and grey | the tactic |
 
@@ -170,11 +186,13 @@ the paper breaks the argument into small lemmas. When `grind` can't find a
 proof, the error points at the step's line in the paper:
 
 ```
-part1.tex:183: Paper.lean:157:4: error: `grind` failed
+part2.tex:181: Part2.lean:79:4: error: `grind` failed
 ```
 
 `\Minimality` exists because `grind` can't instantiate "nothing below the
-minimum satisfies P" at a particular number by itself.
+minimum satisfies P" at a particular number by itself. `\Apply` exists for a
+similar reason: `grind` won't instantiate a lemma at a computed position such
+as `i − p` unless it is told to.
 
 ## How it works
 
@@ -184,7 +202,12 @@ minimum satisfies P" at a particular number by itself.
 - there are two hosts: `src/main.c` (native) and `src/wasm.c`
 - the Lean prelude is embedded with `xxd -i`
 
-It makes two passes over the paper:
+Each paper is a Lean module, `part2.tex` → `Part2.lean`, that imports the
+prelude module `Jean` and the papers it cites. A cited paper is read for its
+notation and labels, through the host's `plat_read`. `./jean` builds it on
+its own with `--library` (without an answer) and checks it first.
+
+It makes two passes over each paper:
 
 1. **Notation.** It collects `\JeanRelation`, `\JeanFunction` and argument-free
    `\newcommand`s from anywhere in the file.
@@ -197,7 +220,10 @@ It makes two passes over the paper:
      these comments to point Lean's errors back at the paper.
 
 `jean.sty` defines the same macros for LaTeX, so the paper typesets without
-`jeanc`'s involvement.
+`jeanc`'s involvement. `\JeanCite{part1}` uses `xr-hyper` to read Part 1's
+`.aux` file, which is how "[1, Theorem 14]" knows that it is Theorem 14. A
+paper restates the notation it uses from the paper it cites, so that it
+typesets on its own.
 
 The bounded minimum is the only search. `Jean.least lo hi P` tries
 `lo, lo + 1, …` and returns the first number that satisfies `P`, or `hi`. The

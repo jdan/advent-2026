@@ -11,7 +11,8 @@
 \RequirePackage{booktabs}
 \RequirePackage[margin=1.25in]{geometry}
 \RequirePackage{microtype}
-\RequirePackage[colorlinks,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\RequirePackage[colorlinks,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black,filecolor=blue!50!black]{hyperref}
+\RequirePackage{xr-hyper}
 
 % ------------------------------------------------------------ environments
 % One counter for everything: Definition 1, Lemma 2, Theorem 3, ...
@@ -39,6 +40,9 @@
 \newcommand{\Input}{\mathcal{I}}
 \newcommand{\defeq}{\coloneqq}
 \newcommand{\defiff}{\mathrel{:\Longleftrightarrow}}
+% Concatenation: s \cat t, and \Concat_{s \in S} s for a whole list.
+\newcommand{\cat}{\mathbin{\Vert}}
+\newcommand{\Concat}{\mathop{\vphantom{\sum}\mathchoice{\textstyle\Big\Vert}{\big\Vert}{\Vert}{\Vert}}\limits}
 
 % \JeanRelation{\name}{symbol}: an infix relation, `a \name b`.
 % \JeanFunction{\name}{text}: a function, `\name(x, y)`.
@@ -47,13 +51,29 @@
 
 % -------------------------------------------------------------- references
 % \JRef{lem:foo} prints "Lemma 3", from the label's prefix.
-\def\Jean@kind#1:#2\@nil{\csname Jean@kind@#1\endcsname}
+% \JRef{part1:thm:foo} refers into a cited paper: "[1, Theorem 14]".
 \def\Jean@kind@def{Definition}
 \def\Jean@kind@lem{Lemma}
 \def\Jean@kind@thm{Theorem}
 \def\Jean@kind@cor{Corollary}
 \def\Jean@kind@fact{Fact}
-\newcommand{\JRef}[1]{\hyperref[#1]{\Jean@kind#1\@nil~\ref*{#1}}}
+\def\Jean@kind#1:#2\@nil{\csname Jean@kind@#1\endcsname}
+\def\Jean@split#1:#2\@nil{\def\Jean@head{#1}\def\Jean@tail{#2}}
+\newcommand{\JRef}[1]{\Jean@split#1\@nil
+  \ifcsname Jean@kind@\Jean@head\endcsname
+    \hyperref[#1]{\Jean@kind#1\@nil~\ref*{#1}}%
+  \else
+    \edef\Jean@key{\Jean@head}%
+    \expandafter\Jean@cited\expandafter{\Jean@key}{#1}%
+  \fi}
+\def\Jean@cited#1#2{\Jean@split#2\@nil
+  \cite[\expandafter\Jean@kind\Jean@tail\@nil~\ref{#2}]{#1}}
+
+% \JeanCite{part1}: this paper builds on part1.tex. Its labels become
+% part1:lem:foo here, with the numbers from its own build (./jean --pdf
+% typesets the cited paper first). jeanc imports its Lean module.
+\providecommand{\JeanAuxDir}{build/tex/}
+\newcommand{\JeanCite}[1]{\externaldocument[#1:]{\JeanAuxDir#1}\def\Jean@lastcite{#1}}
 
 % "A, B and C" from a comma-separated list of labels.
 \newcount\Jean@n
@@ -73,7 +93,13 @@
 \newcommand{\Assume}[1]{Assume $#1$.\ }
 \newcommand{\Take}[2]{Take $#1 = #2$.\ }
 \newcommand{\Split}{We prove each direction in turn.}
-\newcommand{\Minimality}[1]{By the minimality of $\min$ (\JRef{fact:min}), $#1$ does not satisfy its condition.\ }
+% The fact about min: this paper's, or else the one in the paper it cites.
+\newcommand{\Jean@minref}{\@ifundefined{r@fact:min}%
+  {\@ifundefined{Jean@lastcite}{\JRef{fact:min}}%
+    {\edef\Jean@tmp{\noexpand\JRef{\Jean@lastcite:fact:min}}\Jean@tmp}}%
+  {\JRef{fact:min}}}
+\newcommand{\Minimality}[1]{By the minimality of $\min$ (\Jean@minref), $#1$ does not satisfy its condition.\ }
+\newcommand{\Apply}[2]{We apply \JRef{#1} with $#2$.\ }
 \newcommand{\Compute}{This follows by direct computation.\ }
 \newcommand{\Follows}[1]{\def\Jean@arg{#1}%
   \ifx\Jean@arg\@empty This follows directly.\else This follows from \Jean@refs{#1}.\fi\ }

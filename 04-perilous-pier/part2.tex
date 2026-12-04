@@ -1,0 +1,264 @@
+\documentclass[11pt]{article}
+\usepackage{jean}
+
+% This paper builds on Part One: its definitions, lemmas and theorems are
+% cited as part1:..., and jeanc imports its Lean module.
+\JeanCite{part1}
+
+% ------------------------------------------------------------------ notation
+% From Part One. Restated so that this file typesets on its own; jeanc checks
+% that they mean the same as there.
+\JeanRelation{\compat}{\asymp}
+\JeanRelation{\period}{\textnormal{is a period of}}
+\JeanRelation{\reproduces}{\textnormal{reproduces}}
+\JeanFunction{\valid}{valid}
+\JeanFunction{\cost}{cost}
+\newcommand{\unk}{\texttt{?}}
+% New here.
+\JeanFunction{\steps}{steps}
+\JeanFunction{\lead}{lead}
+\JeanRelation{\fits}{\textnormal{fits}}
+\JeanFunction{\fastcost}{cost}
+\renewcommand{\fastcost}{\operatorname{cost}^\star}
+
+\title{A Faster Period Test for Very Long Barcodes}
+\author{The Dock Elves of the Perilous Pier}
+\date{Advent of Code 2026, Day 4, Part Two}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In earlier work~\cite{part1} we showed that the fewest instructions that print
+a partially legible barcode is its least period, and computed it by testing
+each candidate period against every pair of positions. The barcodes in that
+study turn out to be fragments of one barcode, about twenty thousand
+positions long, for which the pairwise test is far too slow. We give a test
+that compares each position with a single representative of its column,
+prove that it accepts exactly the periods, and so obtain the same optimal
+cost. As before, every proof has been checked in Lean, where this paper
+imports the results of~\cite{part1}.
+\end{abstract}
+
+\section{Introduction}
+
+After the publication of~\cite{part1}, the Elves told us that the document of
+barcodes we had studied was a single barcode, broken across lines by accident.
+The task is unchanged: find the fewest instructions that reprint it. By
+\JRef{part1:cor:cost-correct} the answer is $\cost(s)$, for $s$ the lines
+joined together. We use the notation of~\cite{part1} throughout.
+
+The difficulty is size. To decide whether $p$ is a period,
+\JRef{part1:def:period} compares every pair of positions $i \equiv j
+\pmod{p}$. For a barcode of length $n$ that is about $n^2 / p$ comparisons for
+each candidate $p$, and about $n^2 \ln n$, or $4 \cdot 10^9$, in the worst case
+for $n = 20\,000$.
+
+The proof of \JRef{part1:thm:period-iff} points to something better. If $p$ is
+a period, each column of positions $k, k + p, k + 2p, \ldots$ has at most one
+legible colour, and the canonical instructions read it off from the first
+legible position in the column. So it is enough to compare every position with
+that first one.
+
+\section{The test}
+
+\begin{definition}[Leading position]\label{def:lead}
+Walking down column $k$ of a barcode in steps of $p$, the number of steps
+before we reach a legible colour or the end of the barcode is
+\[ \steps(s, p, k) \defeq \min\{\, t < |s| \mid k + p \cdot t \ge |s| \lor s_{k + p \cdot t} \ne \unk \,\} \qquad (s \in \Sigma^*,\ p, k \in \N), \]
+and the position we stop at is the \emph{leading position} of the column:
+\[ \lead(s, p, k) \defeq k + p \cdot \steps(s, p, k) \qquad (s \in \Sigma^*,\ p, k \in \N). \]
+\end{definition}
+
+\begin{definition}[Fitting]\label{def:fits}
+A length $p$ \emph{fits} a barcode if every position from $p$ on is unreadable
+or agrees with the leading position of its column:
+\[ \begin{aligned}
+  & p \fits s \defiff \forall j < |s| - p.\; s_{p + j} = \unk \\
+  & \qquad \lor s_{p + j} = s_{\lead(s, p, (p + j) \bmod p)}
+\end{aligned} \qquad (p \in \N,\ s \in \Sigma^*). \]
+\end{definition}
+
+The positions below $p$ need no test: each is either unreadable or the leading
+position of its own column.
+
+\begin{definition}[Fast cost]\label{def:fastcost}
+\[ \fastcost(s) \defeq \min\{\, p \in [1, |s|] \mid p \fits s \,\} \qquad (s \in \Sigma^*). \]
+\end{definition}
+
+Besides \JRef{part1:fact:min}, we need two more facts from the Jean prelude.
+
+\begin{fact}[Minimums of equivalent conditions]\label{fact:min-congr}
+If $P(x) \iff Q(x)$ for every $a \le x \le b$, then
+$\min\{\, x \in [a, b] \mid P(x) \,\} = \min\{\, x \in [a, b] \mid Q(x) \,\}$.
+\end{fact}
+
+\begin{fact}[Division]\label{fact:div}
+For all $i, k, p, t \in \N$: $i = (i \bmod p) + p \lfloor i / p \rfloor$;
+$\lfloor i / p \rfloor \le i$; $(k + p t) \bmod p = k \bmod p$; and
+$a \le b$ implies $p a \le p b$.
+\end{fact}
+
+\section{Correctness}
+
+\begin{lemma}\label{lem:steps-min}
+Every position above the leading one is unreadable:
+\[ \forall s \in \Sigma^*.\; \forall p, k, t \in \N.\; t < \steps(s, p, k) \implies k + p \cdot t < |s| \land s_{k + p \cdot t} = \unk \]
+\end{lemma}
+\begin{proof}
+\Let{s, p, k, t}
+\Assume{t < \steps(s, p, k)}
+\Minimality{t}
+\Follows{def:lead}
+\end{proof}
+
+\begin{lemma}\label{lem:lead-col}
+The leading position lies in its column:
+\[ \forall s \in \Sigma^*.\; \forall p, k \in \N.\; k < p \implies \lead(s, p, k) \bmod p = k \]
+\end{lemma}
+\begin{proof}
+\Follows{def:lead, fact:div}
+\end{proof}
+
+\begin{lemma}\label{lem:lead-found}
+A legible position has a legible leading position at or above it:
+\[ \begin{aligned}
+  & \forall p \ge 1.\; \forall s \in \Sigma^*.\; \forall i < |s|.\; s_i \ne \unk \implies \\
+  & \qquad \lead(s, p, i \bmod p) \le i \land s_{\lead(s, p, i \bmod p)} \ne \unk
+\end{aligned} \]
+\end{lemma}
+\begin{proof}
+\Let{p} \Assume{p \ge 1} \Let{s, i} \Assume{i < |s|}
+Position $i$ is $\lfloor i / p \rfloor$ steps down its column, and it is
+legible, so by \JRef{lem:steps-min} the walk stops there or earlier.
+\Apply{lem:steps-min}{k = i \bmod p, t = \lfloor i / p \rfloor}
+\Follows{def:lead, part1:fact:min, fact:div}
+\end{proof}
+
+\begin{lemma}\label{lem:lead-below}
+Below $p$, a legible position is the leading position of its column:
+\[ \forall p \ge 1.\; \forall s \in \Sigma^*.\; \forall i < |s|.\; i < p \implies s_i \ne \unk \implies \lead(s, p, i \bmod p) = i \]
+\end{lemma}
+\begin{proof}
+The leading position is at most $i$ by \JRef{lem:lead-found}, and at least
+$i \bmod p = i$.
+\Follows{def:lead, lem:lead-found}
+\end{proof}
+
+\begin{lemma}\label{lem:fits-at}
+\JRef{def:fits}, one position at a time:
+\[ \begin{aligned}
+  & \forall p \in \N.\; \forall s \in \Sigma^*.\; \forall j < |s| - p.\; p \fits s \implies \\
+  & \qquad s_{p + j} = \unk \lor s_{p + j} = s_{\lead(s, p, (p + j) \bmod p)}
+\end{aligned} \]
+\end{lemma}
+\begin{proof}
+\Follows{def:fits}
+\end{proof}
+
+\begin{lemma}\label{lem:fits-all}
+If $p$ fits $s$, every legible position agrees with its leading position,
+including those below $p$:
+\[ \begin{aligned}
+  & \forall p \ge 1.\; \forall s \in \Sigma^*.\; p \fits s \implies \\
+  & \qquad \forall x < |s|.\; s_x = \unk \lor s_x = s_{\lead(s, p, x \bmod p)}
+\end{aligned} \]
+\end{lemma}
+\begin{proof}
+\Let{p} \Assume{p \ge 1} \Let{s} \Assume{p \fits s} \Let{i} \Assume{i < |s|}
+If $i \ge p$, this is \JRef{lem:fits-at} at $j = i - p$; otherwise it is
+\JRef{lem:lead-below}.
+\Apply{lem:fits-at}{j = i - p}
+\Follows{lem:lead-below}
+\end{proof}
+
+\begin{lemma}\label{lem:fits-pair}
+If $p$ fits $s$, positions in the same column are compatible:
+\[ \begin{aligned}
+  & \forall p \ge 1.\; \forall s \in \Sigma^*.\; p \fits s \implies \\
+  & \qquad \forall i, j < |s|.\; i \equiv j \pmod{p} \implies s_i \compat s_j
+\end{aligned} \]
+\end{lemma}
+\begin{proof}
+\Let{p} \Assume{p \ge 1} \Let{s} \Assume{p \fits s}
+\Let{i} \Assume{i < |s|} \Let{j} \Assume{j < |s|}
+By \JRef{lem:fits-all}, each of $s_i$ and $s_j$ is unreadable or the colour at
+the leading position of their common column.
+\Apply{lem:fits-all}{x = i}
+\Apply{lem:fits-all}{x = j}
+\Follows{part1:def:compat}
+\end{proof}
+
+\begin{theorem}[Fitting lengths are periods]\label{thm:fits-iff}
+\[ \forall p \ge 1.\; \forall s \in \Sigma^*.\; p \fits s \iff p \period s \]
+\end{theorem}
+\begin{proof}
+\Let{p} \Assume{p \ge 1} \Let{s} \Split
+\begin{enumerate}
+\item[($\Rightarrow$)] This is \JRef{lem:fits-pair}.
+  \Follows{part1:def:period, lem:fits-pair}
+\item[($\Leftarrow$)] The leading position of a legible position's column is
+  legible and in the same column, so a period makes them compatible, which for
+  two legible colours means equal.
+  \Follows{def:fits, part1:def:period, part1:def:compat, lem:lead-found, lem:lead-col}
+\end{enumerate}
+\end{proof}
+
+\begin{theorem}[The fast cost is the cost]\label{thm:fastcost-eq}
+\[ \forall s \in \Sigma^*.\; \fastcost(s) = \cost(s) \]
+\end{theorem}
+\begin{proof}
+The two minimums range over the same lengths, and by \JRef{thm:fits-iff} their
+conditions agree on every one of them.
+\Follows{def:fastcost, part1:def:cost, fact:min-congr, thm:fits-iff}
+\end{proof}
+
+\begin{corollary}[The fast cost is the fewest instructions]\label{cor:fastcost-correct}
+\[ \begin{aligned}
+  & \forall s \in \Sigma^*.\; |s| \ge 1 \implies \\
+  & \qquad (\exists w \in \Sigma^*.\; |w| = \fastcost(s) \land \valid(w) \land w \reproduces s) \\
+  & \qquad \land \forall w \in \Sigma^*.\; |w| \ge 1 \implies \valid(w) \implies w \reproduces s \implies \fastcost(s) \le |w|
+\end{aligned} \]
+\end{corollary}
+\begin{proof}
+\Follows{thm:fastcost-eq, part1:cor:cost-correct}
+\end{proof}
+
+\section{Results}
+
+Testing a length $p$ that is not a period usually stops at the first conflict
+after position $p$, and walking down a column usually stops within a few
+steps. On random barcodes of $24\,000$ positions the whole search, compiled
+from this paper, takes about two seconds, whatever the cost turns out to be.
+
+\begin{example}
+The puzzle's example document has fourteen lines, which join to a barcode of
+71 positions. Lean checks its cost by evaluation, and that the fast cost
+agrees with the cost of~\cite{part1} on two of the barcodes studied there:
+\begin{center}
+\begin{tabular}{@{}l@{}}
+\Verify{\begin{aligned}
+  & \fastcost(\texttt{rro??} \cat \texttt{?g} \cat \texttt{?g???} \cat \texttt{??r?????} \cat \texttt{??g?} \cat \texttt{??} \cat \texttt{yy?v?o} \\
+  & \qquad \cat \texttt{???v} \cat \texttt{b?g??} \cat \texttt{?y??v?or} \cat \texttt{????r?o} \cat \texttt{??} \cat \texttt{?????} \cat \texttt{?r??v?r}) = 16
+\end{aligned}} \\[1.2em]
+\Verify{\fastcost(\texttt{o??v???y}) = \cost(\texttt{o??v???y})} \\
+\Verify{\fastcost(\texttt{??bg?v??}) = \cost(\texttt{??bg?v??})}
+\end{tabular}
+\end{center}
+\end{example}
+
+\begin{answer}
+By \JRef{cor:fastcost-correct}, the fewest instructions that reprint the
+barcode $\Input$, its lines joined, is
+\[ \fastcost\Bigl(\Concat_{s \in \Input} s\Bigr). \]
+\end{answer}
+
+\begin{thebibliography}{1}
+\bibitem{part1}
+The Dock Elves of the Perilous Pier.
+\newblock On the shortest instructions for partially legible barcodes.
+\newblock \emph{Advent of Code 2026, Day 4}, Part One, 2026.
+\newblock \href{part1.pdf}{\texttt{part1.pdf}}.
+\end{thebibliography}
+
+\end{document}

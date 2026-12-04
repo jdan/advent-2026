@@ -1,8 +1,10 @@
 #!/bin/sh
 # Run a Jean paper:  ./jean [--pedantic] [--pdf] paper.tex < input.txt
 #
-#   1. jeanc translates the paper to Lean (build/<paper>/Paper.lean), with the
-#      puzzle input from stdin embedded for the answer.
+#   1. jeanc translates the paper to a Lean module (part1.tex becomes
+#      build/part1/Part1.lean), with the puzzle input from stdin embedded for
+#      the answer. Each paper it cites (\JeanCite{part1}) becomes a module too,
+#      built first, alongside the prelude module Jean.
 #   2. Lean checks it with warnings as errors (so no `sorry`), and prints the
 #      answer.
 #   3. Every theorem may depend only on Lean's three standard axioms: no
@@ -28,10 +30,15 @@ name=$(basename "$tex" .tex)
 
 if [ $pdf = 1 ]; then
   mkdir -p build/tex
-  for pass in 1 2; do   # twice, for the references
-    pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build/tex "$tex" > build/tex/$name.console 2>&1 ||
-      { grep -A3 '^!' build/tex/$name.console >&2; exit 1; }
-  done
+  typeset() {   # typeset paper.tex, after the papers it cites (for their numbers)
+    for c in $(sed -n 's/^[^%]*\\JeanCite{\([^}]*\)}.*/\1/p' "$1"); do typeset "$c.tex"; done
+    n=$(basename "$1" .tex)
+    for pass in 1 2; do   # twice, for the references
+      pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build/tex "$1" > build/tex/$n.console 2>&1 ||
+        { grep -A3 '^!' build/tex/$n.console >&2; exit 1; }
+    done
+  }
+  typeset "$tex"
   cp build/tex/$name.pdf "$name.pdf"
   echo "wrote $name.pdf"
   exit 0
@@ -40,22 +47,54 @@ fi
 make -s build/jeanc
 dir=build/$name
 rm -rf "$dir" && mkdir -p "$dir"
-./build/jeanc "$tex" -o "$dir/Paper.lean"
+jeanc=$PWD/build/jeanc
+src=$PWD
 cd "$dir"
 export LEAN_PATH="$PWD:$(lean --print-libdir)"
-# Lean's messages point into Paper.lean; prefix each with the paper's line,
+
+# Lean's messages point into <Module>.lean; prefix each with the paper's line,
 # from the "-- paper.tex:N" comments that jeanc writes.
-status=0
-lean -DwarningAsError=true -o Paper.olean Paper.lean > lean.txt 2>&1 || status=$?
-awk 'BEGIN { while ((getline l < "Paper.lean") > 0) {
-         n++; if (match(l, /-- [^ ]*\.tex:[0-9]+/)) loc = substr(l, RSTART + 3, RLENGTH - 3); at[n] = loc } }
-     match($0, /^Paper\.lean:[0-9]+:/) { split($0, a, ":"); if (at[a[2]] != "") { print at[a[2]] ": " $0; next } }
-     { print }' lean.txt
-[ $status = 0 ] || exit $status
+check() {   # check Module: compile Module.lean to Module.olean
+  status=0
+  lean -DwarningAsError=true -o "$1.olean" "$1.lean" > "$1.txt" 2>&1 || status=$?
+  awk -v f="$1.lean" 'BEGIN { while ((getline l < f) > 0) {
+           n++; if (match(l, /-- [^ ]*\.tex:[0-9]+/)) loc = substr(l, RSTART + 3, RLENGTH - 3); at[n] = loc } }
+       index($0, f ":") == 1 { split($0, a, ":"); if (at[a[2]] != "") { print at[a[2]] ": " $0; next } }
+       { print }' "$1.txt"
+  [ $status = 0 ] || exit $status
+}
+
+# module part1 -> Part1, as jeanc names it.
+module() { printf '%s' "$1" | awk '{ gsub(/[^A-Za-z0-9_]/, "_"); print toupper(substr($0, 1, 1)) substr($0, 2) }'; }
+
+# Each cited paper is its own module, built (without an answer) and checked
+# before the papers that cite it.
+built=" "
+cited() {   # cited Module.lean: build the papers it cites
+  for c in $(sed -n 's/^-- jean-cites://p' "$1"); do
+    case $built in *" $c "*) continue ;; esac
+    built="$built$c "
+    m=$(module "$c")
+    (cd "$src" && "$jeanc" --library "$c.tex") > "$m.lean"
+    cited "$m.lean"
+    check "$m"
+    theorems="$theorems $(sed -n 's/^-- jean-theorems://p' "$m.lean")"
+    mods="$mods $m"
+  done
+}
+
+"$jeanc" --prelude -o Jean.lean
+check Jean
+main=$(module "$name")
+(cd "$src" && "$jeanc" "$tex") > "$main.lean"
+theorems="" mods=""
+cited "$main.lean"
+check "$main"
+theorems="$theorems $(sed -n 's/^-- jean-theorems://p' "$main.lean")"
+mods="$mods $main"
 
 # The axioms each theorem rests on.
-theorems=$(sed -n 's/^-- jean-theorems://p' Paper.lean)
-{ echo "import Paper"; for t in $theorems; do echo "#print axioms $t"; done; } > Axioms.lean
+{ echo "import $main"; for t in $theorems; do echo "#print axioms $t"; done; } > Axioms.lean
 lean Axioms.lean > axioms.txt
 bad=$(grep -v -e 'does not depend on any axioms' -e 'depends on axioms: \[\(propext\|Classical.choice\|Quot.sound\)\(, \(propext\|Classical.choice\|Quot.sound\)\)*\]' axioms.txt || true)
 if [ -n "$bad" ]; then echo "jean: a theorem uses more than the standard axioms:" >&2; echo "$bad" >&2; exit 1; fi
@@ -63,11 +102,11 @@ if [ -n "$bad" ]; then echo "jean: a theorem uses more than the standard axioms:
 [ $pedantic = 1 ] || exit 0
 bin="$(lean --print-prefix)/bin"
 n=$(echo $theorems | wc -w | tr -d ' ')
-"$bin/leanchecker" Paper
+"$bin/leanchecker" $mods
 echo "leanchecker: ok" >&2
-"$bin/leanchecker-paranoid" Paper
+"$bin/leanchecker-paranoid" $mods
 echo "leanchecker-paranoid: ok" >&2
-"$bin/leanexport" Paper -- $theorems > export.ndjson 2> export.err
+"$bin/leanexport" $main -- $theorems > export.ndjson 2> export.err
 if [ -s export.err ]; then cat export.err >&2; exit 1; fi
 cat > nanoda.json <<JSON
 { "export_file_path": "$PWD/export.ndjson", "use_stdin": false,

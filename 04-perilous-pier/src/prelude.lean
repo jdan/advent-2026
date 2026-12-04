@@ -48,14 +48,66 @@ theorem least_min_at {lo hi : Nat} {P : Nat → Prop} [DecidablePred P] (q : Nat
     (h : q < least lo hi P) (hlo : lo ≤ q := by omega) : ¬ P q :=
   least_min lo hi P q hlo h
 
+theorem leastFrom_congr (P Q : Nat → Prop) [DecidablePred P] [DecidablePred Q] : ∀ (fuel lo : Nat),
+    (∀ x, lo ≤ x → x < lo + fuel → (P x ↔ Q x)) → leastFrom P lo fuel = leastFrom Q lo fuel := by
+  intro fuel
+  induction fuel with
+  | zero => intro lo _; rfl
+  | succ n ih =>
+    intro lo h
+    have e := h lo (Nat.le_refl _) (by omega)
+    have rest := ih (lo + 1) (fun x h1 h2 => h x (by omega) (by omega))
+    simp only [leastFrom]
+    by_cases hp : P lo
+    · have hq : Q lo := e.1 hp
+      simp only [hp, hq, ↓reduceIte]
+    · have hq : ¬ Q lo := fun q => hp (e.2 q)
+      simp only [hp, hq, ↓reduceIte]
+      exact rest
+
+/-- Minimums of conditions that agree on the range are equal. -/
+theorem least_congr (lo hi : Nat) (P Q : Nat → Prop) [DecidablePred P] [DecidablePred Q]
+    (h : ∀ x, lo ≤ x → x < hi → (P x ↔ Q x)) : least lo hi P = least lo hi Q :=
+  leastFrom_congr P Q (hi - lo) lo (fun x h1 h2 => h x h1 (by omega))
+
 /-- A minimum below `hi` satisfies `P`. -/
 theorem least_found (lo hi : Nat) (P : Nat → Prop) [DecidablePred P] :
     least lo hi P < hi → P (least lo hi P) := by
   intro h; have := (leastFrom_spec P (hi - lo) lo).2.2.1; unfold least at *; apply this; omega
 
-/-- The puzzle input, one list of characters per non-empty line. -/
-def lines (s : String) : List (List Char) :=
-  ((s.splitOn "\n").map (fun l => (l.toList.filter (· != '\r')))).filter (· ≠ [])
+/-- `s_i`: the element at position `i`, or a default one past the end. -/
+def nth {α : Type} [Inhabited α] (s : Array α) (i : Nat) : α := s.getD i default
+
+/-- `⟨ f(k) | k < n ⟩`: the array `f 0, …, f (n - 1)`. -/
+def tabulate {α : Type} (n : Nat) (f : Nat → α) : Array α := (Array.range n).map f
+
+@[grind =] theorem size_tabulate {α : Type} (n : Nat) (f : Nat → α) : (tabulate n f).size = n := by
+  simp [tabulate]
+
+@[grind =] theorem nth_tabulate {α : Type} [Inhabited α] (n : Nat) (f : Nat → α) (k : Nat) (h : k < n) :
+    nth (tabulate n f) k = f k := by
+  simp [nth, tabulate, Array.getD, h]
+
+/-! Division (`fact:div`): i = (i mod p) + p⌊i/p⌋, ⌊i/p⌋ ≤ i, and multiplying by p
+preserves ≤. -/
+theorem mod_add_div (i p : Nat) : i % p + p * (i / p) = i := Nat.mod_add_div i p
+theorem div_le_self (i p : Nat) : i / p ≤ i := Nat.div_le_self i p
+theorem mul_le_mul_left' {a b : Nat} (p : Nat) (h : a ≤ b) : p * a ≤ p * b := Nat.mul_le_mul_left p h
+theorem add_mul_mod (k p t : Nat) : (k + p * t) % p = k % p := Nat.add_mul_mod_self_left k p t
+grind_pattern mod_add_div => i / p
+grind_pattern div_le_self => i / p
+grind_pattern mul_le_mul_left' => p * a, p * b
+grind_pattern add_mul_mod => (k + p * t) % p
+
+/-- The puzzle input, one array of characters per non-empty line. -/
+def lines (s : String) : List (Array Char) :=
+  ((s.splitOn "\n").map (fun l => (l.toList.filter (· != '\r')).toArray)).filter (fun a => a.size ≠ 0)
+
+/-- A string literal, `\texttt{rgb}`, as an array of characters. -/
+def str (s : String) : Array Char := ⟨s.toList⟩
+
+/-- `\Concat_{x ∈ S} f(x)`: the arrays `f(x)`, one after another. -/
+def concat {α : Type} (l : List (Array α)) : Array α := l.foldl (· ++ ·) #[]
 
 -- Facts about positions that every paper uses: i mod n = i below n, i mod n < n,
 -- and s_i (List.getD) in terms of s[i]?.
