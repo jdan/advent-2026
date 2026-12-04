@@ -230,3 +230,83 @@ The bounded minimum is the only search. `Jean.least lo hi P` tries
 prelude proves three facts about it by induction: it lies in range; nothing
 before it satisfies `P`; and it satisfies `P` if it is below `hi`. That's
 enough for every theorem in the paper.
+
+## Bonus: part 1 in アレイラング
+
+For fun, here is part 1 in [day 1's array language](../01-dusty-shed/). It has
+no loops, functions, nested arrays, modulo, "not equal" or filtering, so the
+whole puzzle becomes one big flat vector: every readable position against
+every period at once.
+
+```
+※ Day 4 part 1 in アレイラング. ヨ reads only integers, so feed it
+※ colours as digits (? → 0, r o y g b v → 1–6) with 7 ending each line.
+
+いろ ハ ヨ
+なが ハ カ いろ
+おわり ハ いろ = 7
+ぎょう ハ (+ヽ おわり) - おわり
+はじめ ハ マヽ おわり * 1 + ナ なが
+いち ハ (ナ なが) - はじめ
+ぴ ハ マー いち
+べ ハ 1 + ぴ
+
+※ keep only readable colours (no filter verb: grade down a 0/1 mask, take)
+のこす ハ (いろ > 0) * 1 - おわり
+こ ハ +ー のこす
+え ハ こ ト ダ のこす
+いろ ハ いろ イ え
+ぎょう ハ ぎょう イ え
+いち ハ いち イ え
+
+※ every readable position × every period 1..ぴ
+ぜん ハ ナ こ * ぴ
+ど ハ ぜん - こ * ぜん % こ
+しゅう ハ 1 + ぜん % こ
+い ハ いち イ ど
+くみ ハ い - しゅう * い % しゅう
+ぐ ハ くみ + べ * しゅう + べ * ぎょう イ ど
+
+※ sort by (line, period, class, colour); a class is bad if neighbours differ
+そ ハ ソ (いろ イ ど) + 8 * ぐ
+ぐ ハ そ % 8
+し ハ そ - 8 * ぐ
+だめ ハ ((¯1 ド ぐ) = 1 ド ぐ) * 1 - (¯1 ド し) = 1 ド し
+だめ ハ (+ー だめ) ト ((1 ド ぐ) % べ) イ ダ だめ
+
+※ cost = 1 + the run of bad periods at the start of each line
+ぎょうすう ハ +ー おわり
+きゅう ハ ナ ぎょうすう * ぴ
+ぎょう ハ きゅう % ぴ
+しゅう ハ 1 + きゅう - ぴ * ぎょう
+よい ハ 0 = (しゅう + べ * ぎょう) カ だめ
+るい ハ +ヽ よい
+ぎょうすう + +ー るい = (るい - よい) イ ぴ * ぎょう
+```
+
+`ヨ` reads only integers, so the shell turns colours into digits first (`?` → 0,
+`r o y g b v` → 1–6, and 7 ends each line):
+
+```sh
+sed -e 's/./& /g' -e 's/$/7/' test.in | tr 'roygbv?' '1234560' | ../01-dusty-shed/build/arl day4.arl
+```
+
+It prints 16 for `test.in` and 31 for `test2.in`, matching a brute-force check.
+Joining `test2.in` into one line (`tr -d '\n'` first) gives part 2's 16. The
+real part 2 barcode won't fit, though: about 24,000 positions times 24,000
+periods is far more than the interpreter's 32 MB arena.
+
+Tricks, since the language is so small:
+
+- **Line and column without loops.** A sum scan of the 7s (`+ヽ`) numbers the
+  lines. A max scan of the 7s' positions (`マヽ`) finds where each line starts.
+- **Filtering without a filter verb.** Grade a 0/1 mask down and take as many
+  as there are 1s: `(+ー m) ト ダ m`. The grade is stable, so order survives.
+- **Modulo from floor division:** `a - b * a % b`.
+- **The period test is a sort.** Sort on (line, period, column, colour). A
+  period fails wherever two neighbours share a column but differ in colour.
+  "Not equal" is `1 - (a = b)`.
+- **The least period without grouping.** A line's cost is 1 plus the number of
+  failing periods before its first good one. Those are the places where a
+  running count of good periods hasn't moved since the line began.
+- **`ー` is the reduce adverb**, so a variable can't be named `ぴー`.
