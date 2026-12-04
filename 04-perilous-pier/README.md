@@ -285,10 +285,12 @@ every period at once.
 ```
 
 `ヨ` reads only integers, so the shell turns colours into digits first (`?` → 0,
-`r o y g b v` → 1–6, and 7 ends each line):
+`r o y g b v` → 1–6, and 7 ends each line). The program runs straight out of
+this README:
 
 ```sh
-sed -e 's/./& /g' -e 's/$/7/' test.in | tr 'roygbv?' '1234560' | ../01-dusty-shed/build/arl day4.arl
+sed -e 's/./& /g' -e 's/$/7/' test.in | tr 'roygbv?' '1234560' |
+  ../01-dusty-shed/build/arl <(awk '/^## Bonus/{b=1} b&&/^```$/{if(f)exit; f=1; next} f' README.md)
 ```
 
 It prints 16 for `test.in` and 31 for `test2.in`, matching a brute-force check.
