@@ -1,0 +1,141 @@
+;;; The Jacket prelude. The core has only quote, quasiquote, if, define, set!,
+;;; lambda, macro and begin; everything else is defined here, mostly as
+;;; macros, which are unhygienic: they can capture (and clobber) variables.
+
+;; (defmacro name params body ...): a macro is a procedure from its (unevaluated)
+;; arguments to the code that replaces the call.
+(define defmacro
+  (macro (name params . body)
+    `(define ,name (macro ,params ,@body))))
+
+;; ---------------------------------------------------------------- lists
+
+(define (map f xs . more)
+  (define (map1 f xs acc)
+    (if (null? xs) (reverse acc) (map1 f (cdr xs) (cons (f (car xs)) acc))))
+  (define (any-null? ls) (if (null? ls) #f (if (null? (car ls)) #t (any-null? (cdr ls)))))
+  (define (mapn ls acc)
+    (if (any-null? ls) (reverse acc)
+        (mapn (map1 cdr ls '()) (cons (apply f (map1 car ls '())) acc))))
+  (if (null? more) (map1 f xs '()) (mapn (cons xs more) '())))
+
+(define (for-each f xs)
+  (if (null? xs) #t (begin (f (car xs)) (for-each f (cdr xs)))))
+
+(define (filter keep? xs)
+  (define (go xs acc)
+    (if (null? xs) (reverse acc)
+        (go (cdr xs) (if (keep? (car xs)) (cons (car xs) acc) acc))))
+  (go xs '()))
+
+(define (foldl f acc xs)
+  (if (null? xs) acc (foldl f (f acc (car xs)) (cdr xs))))
+
+(define (append-map f xs) (apply append (map f xs)))
+(define (sum xs) (foldl + 0 xs))
+(define (last xs) (if (null? (cdr xs)) (car xs) (last (cdr xs))))
+(define (list-ref xs i) (if (= i 0) (car xs) (list-ref (cdr xs) (- i 1))))
+
+(define (range a b)   ; a, a + 1, ..., b - 1
+  (define (go i acc) (if (< i a) acc (go (- i 1) (cons i acc))))
+  (go (- b 1) '()))
+
+(define (member x xs)
+  (if (null? xs) #f (if (equal? x (car xs)) xs (member x (cdr xs)))))
+(define (assoc k alist)
+  (if (null? alist) #f (if (equal? k (caar alist)) (car alist) (assoc k (cdr alist)))))
+
+;; ------------------------------------------------------------- binding
+
+;; (let ((x 1) (y 2)) body ...), and named let: (let loop ((i 0)) body ...)
+(defmacro let (bindings . body)
+  (if (symbol? bindings)
+      `((lambda ()
+          (define (,bindings ,@(map car (car body))) ,@(cdr body))
+          (,bindings ,@(map cadr (car body)))))
+      `((lambda ,(map car bindings) ,@body) ,@(map cadr bindings))))
+
+(defmacro let* (bindings . body)
+  (if (null? bindings)
+      `(let () ,@body)
+      `(let (,(car bindings)) (let* ,(cdr bindings) ,@body))))
+
+(defmacro letrec (bindings . body)
+  `(let () ,@(map (lambda (b) `(define ,@b)) bindings) ,@body))
+
+;; ----------------------------------------------------------- conditionals
+
+(defmacro cond clauses
+  (if (null? clauses)
+      '(begin)
+      (let ((c (car clauses)) (rest (cdr clauses)))
+        (if (eq? (car c) 'else)
+            `(begin ,@(cdr c))
+            (if (null? (cdr c))
+                `(or ,(car c) (cond ,@rest))
+                `(if ,(car c) (begin ,@(cdr c)) (cond ,@rest)))))))
+
+(defmacro and xs
+  (cond ((null? xs) #t)
+        ((null? (cdr xs)) (car xs))
+        (else `(if ,(car xs) (and ,@(cdr xs)) #f))))
+
+;; `or` needs a temporary, and takes care that it can't capture the caller's
+;; variables: gensym makes a symbol that nothing else can mention.
+(defmacro or xs
+  (cond ((null? xs) #f)
+        ((null? (cdr xs)) (car xs))
+        (else (let ((t (gensym)))
+                `(let ((,t ,(car xs))) (if ,t ,t (or ,@(cdr xs))))))))
+
+(defmacro when (test . body) `(if ,test (begin ,@body)))
+(defmacro unless (test . body) `(if ,test (begin) (begin ,@body)))
+
+;; Anaphoric if: binds `it` to the test's value, on purpose.
+(defmacro aif (test then . else) `(let ((it ,test)) (if it ,then ,@else)))
+
+;; (for ((x xs) (y ys)) body ...): every combination, as a list.
+(defmacro for (clauses . body)
+  (if (null? clauses)
+      `(list (begin ,@body))
+      `(append-map (lambda (,(caar clauses)) (for ,(cdr clauses) ,@body))
+                   ,(cadr (car clauses)))))
+
+;; ------------------------------------------------------------ collections
+
+;; The list without repeats, in order of first appearance.
+(define (distinct xs)
+  (let ((seen (make-table)))
+    (filter (lambda (x)
+              (if (table-has? seen x) #f (begin (table-set! seen x #t) #t)))
+            xs)))
+
+;; ---------------------------------------------------------------- strings
+
+(define (string-prefix? s prefix)
+  (and (<= (string-length prefix) (string-length s))
+       (equal? (substring s 0 (string-length prefix)) prefix)))
+
+(define (string-index s ch)   ; the first position of ch in s, or #f
+  (let loop ((i 0))
+    (cond ((= i (string-length s)) #f)
+          ((eqv? (string-ref s i) ch) i)
+          (else (loop (+ i 1))))))
+
+(define (string-map f s) (list->string (map f (string->list s))))
+
+;; ------------------------------------------------------------------ ports
+
+;; Every datum left in the port, read with the current reader macros.
+(define (read-all port)
+  (let loop ((acc '()))
+    (let ((d (read port)))
+      (if (eof-object? d) (reverse acc) (loop (cons d acc))))))
+
+;; The characters up to `stop` (which is consumed), as a string.
+(define (read-until port stop)
+  (let loop ((acc '()))
+    (let ((c (read-char port)))
+      (cond ((eof-object? c) (error "read-until: no" stop))
+            ((eqv? c stop) (list->string (reverse acc)))
+            (else (loop (cons c acc)))))))

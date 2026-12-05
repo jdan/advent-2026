@@ -1,0 +1,41 @@
+;;; Day 5: Rhythmic Factory, part 1.
+;;;
+;;; The puzzle input is a row of microwave buttons:
+;;;
+;;;     [9] [*9] [/2] [1->9] [oct] [bksp]
+;;;
+;;; Rather than parse it, we change how Jacket reads, so that the input *is*
+;;; a Jacket program: each button reads as a function on the display.
+
+;; A reader macro: from now on, "[" reads up to the matching "]" and turns the
+;; label into a call to the `button` macro, as if we had written
+;; (button "*9") ourselves.
+(set-reader-macro! #\[
+  (lambda (port) `(button ,(read-until port #\]))))
+
+;; At expansion time, `button` looks at its label and writes the function.
+(defmacro button (label)
+  (let ((arg (lambda (from) (string->number (substring label from)))))
+    (cond ((equal? label "bksp")          '(lambda (n) (quotient n 10)))
+          ((equal? label "oct")           '(lambda (n) (string->number (number->string n 8))))
+          ((string-prefix? label "*")     `(lambda (n) (* n ,(arg 1))))
+          ((string-prefix? label "/")     `(lambda (n) (quotient n ,(arg 1))))
+          ((string-index label #\-)       ; "a->b": replace every digit a with b
+           `(lambda (n)
+              (string->number
+                (string-map (lambda (c) (if (eqv? c ,(string-ref label 0)) ,(string-ref label 3) c))
+                            (number->string n)))))
+          (else                           `(lambda (n) (+ (* n 10) ,(arg 0)))))))
+
+;; Read the input with the new syntax, and evaluate each button.
+(define buttons (map eval (read-all (input))))
+
+;; Every number on the display after at most k presses, starting from 0.
+(define (reachable k)
+  (let loop ((k k) (frontier '(0)) (seen '(0)))
+    (if (= k 0)
+        (distinct seen)
+        (let ((next (distinct (for ((n frontier) (press buttons)) (press n)))))
+          (loop (- k 1) next (append next seen))))))
+
+(print (sum (reachable 3)))

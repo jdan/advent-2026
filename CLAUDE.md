@@ -96,3 +96,13 @@ Jean is a compiler from a LaTeX paper (`part1.tex`) to Lean 4. Use `./jean paper
 - **Verify a change** with `./jean part1.tex < test.in` (16) and `./jean part2.tex < test2.in` (16), both with `--pedantic`, check that `node jeanc.mjs` output is byte-identical to `./build/jeanc`, and render `./jean --pdf part1.tex` to look at it. BasicTeX lacks `cleveref` and `enumitem`. Write references as `\JRef{lem:x}`, not `\autoref`, which names the shared theorem counter wrongly.
 - **`part1.pdf` and `part2.pdf` are committed.** They don't contain the input.
 
+### Jacket (day 5) specifics
+
+Jacket is a Lisp interpreter: `./build/jacket part1.jkt < input`, or `node run.mjs part1.jkt` for wasm. The host interface is the day 1–2 one: `plat_write`, `plat_input` and `plat_fail`, with `jacket_run(name, src, len)`.
+
+- **The evaluator is a loop over an explicit frame stack** (`K_IF`, `K_SEQ`, `K_ARGS`, `K_MACRO` ...), with tail calls. `run()` is re-entered only by reader macros, which the C reader calls.
+- **There is a garbage collector**, unlike days 1–4: a Lisp's loops allocate on every call. Value cells are mark-swept at one safe point, the top of `run`'s `eval:` loop, and only when `run_depth == 1` and the reader isn't mid-list (`reading == 0`). Anything a new feature keeps in a C global must be added to `gc()`'s roots. Build with `-DGC_MIN=50` to collect constantly, and check that the output is unchanged.
+- **Primitives** are listed once in the `PRIMS(X)` X-macro, with their arity; add a `case` in `prim()`. `eval`, `apply` and `macroexpand-1` are handled in `run()` itself, because they re-enter the evaluator.
+- **Most of the language is `src/prelude.jkt`**, embedded with `xxd -i`. A macro call is expanded once and the expansion overwrites the call site.
+- **No 64-bit `__builtin_mul_overflow`, and no `(a * b) / b != a` check**: in wasm32 both need compiler-rt's `__multi3`, which the freestanding build doesn't link. Use `mul_ovf`.
+- **The user's shell aliases `cc`** to something else, so when compiling by hand outside `make`, call `/usr/bin/cc`.
