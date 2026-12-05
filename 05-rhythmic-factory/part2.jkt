@@ -1,0 +1,54 @@
+;;; Day 5: Rhythmic Factory, part 2.
+;;;
+;;; Now any number of presses, but the screen shows at most four digits: a
+;;; press that would go past 9999 does nothing. We want every reachable number.
+;;;
+;;; The buttons are read exactly as in part 1:
+
+;; A reader macro: from now on, "[" reads up to the matching "]" and turns the
+;; label into a call to the `button` macro, as if we had written
+;; (button "*9") ourselves.
+(set-reader-macro! #\[
+  (lambda (port) `(button ,(read-until port #\]))))
+
+;; At expansion time, `button` looks at its label and writes the function.
+(defmacro button (label)
+  (let ((arg (lambda (from) (string->number (substring label from)))))
+    (cond ((equal? label "bksp")          '(lambda (n) (quotient n 10)))
+          ((equal? label "oct")           '(lambda (n) (string->number (number->string n 8))))
+          ((string-prefix? label "*")     `(lambda (n) (* n ,(arg 1))))
+          ((string-prefix? label "/")     `(lambda (n) (quotient n ,(arg 1))))
+          ((string-index label #\-)       ; "a->b": replace every digit a with b
+           `(lambda (n)
+              (string->number
+                (string-map (lambda (c) (if (eqv? c ,(string-ref label 0)) ,(string-ref label 3) c))
+                            (number->string n)))))
+          (else                           `(lambda (n) (+ (* n 10) ,(arg 0)))))))
+
+;; The safety feature, as a macro around the old one. A macro is a value, so we
+;; keep part 1's `button` under another name, then define a new `button` that
+;; expands the old one and wraps the result.
+(define unsafe-button button)
+
+(defmacro button (label)
+  `(let ((press ,(macroexpand-1 `(unsafe-button ,label))))
+     (lambda (n)
+       (let ((m (press n)))
+         (if (> m 9999) n m)))))
+
+(define buttons (map eval (read-all (input))))
+
+;; Breadth-first search until nothing new turns up: there are only 10,000
+;; numbers that the screen can show.
+(define seen (make-table))
+(table-set! seen 0 #t)
+
+(define (new? m)
+  (and (not (table-has? seen m))
+       (begin (table-set! seen m #t) #t)))
+
+(let loop ((frontier '(0)))
+  (unless (null? frontier)
+    (loop (filter new? (for ((n frontier) (press buttons)) (press n))))))
+
+(print (sum (table-keys seen)))

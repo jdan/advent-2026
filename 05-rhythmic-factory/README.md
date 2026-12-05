@@ -31,6 +31,25 @@ the input is a Jacket program whose buttons are functions:
 After that it is a breadth-first search over at most three presses: see
 [part1.jkt](part1.jkt).
 
+Part 2 allows any number of presses, but the screen shows at most four digits,
+and a press that would go past 9999 does nothing. The safety feature is a
+macro wrapped around part 1's. A macro is a value, so part 1's `button` can be
+kept under another name and expanded from inside the new one
+([part2.jkt](part2.jkt)):
+
+```lisp
+(define unsafe-button button)
+
+(defmacro button (label)
+  `(let ((press ,(macroexpand-1 `(unsafe-button ,label))))
+     (lambda (n)
+       (let ((m (press n)))
+         (if (> m 9999) n m)))))
+```
+
+Then a breadth-first search runs until nothing new turns up, which is quick
+because the screen can show only 10,000 numbers.
+
 ## Running it
 
 ```sh
@@ -38,8 +57,9 @@ make                                # build/jacket
 make wasm                           # build/jacket.wasm (~35 KB, no WASI)
 
 ./build/jacket part1.jkt < test.in  # → 4268
-pbpaste | ./build/jacket part1.jkt  # the puzzle input, from the clipboard
-pbpaste | node run.mjs part1.jkt    # the same, with the wasm build
+./build/jacket part2.jkt < test.in  # → 35332647
+pbpaste | ./build/jacket part2.jkt  # the puzzle input, from the clipboard
+pbpaste | node run.mjs part2.jkt    # the same, with the wasm build
 ```
 
 ## What makes the macros unsafe
