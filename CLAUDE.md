@@ -106,3 +106,16 @@ Jacket is a Lisp interpreter: `./build/jacket part1.jkt < input`, or `node run.m
 - **Most of the language is `src/prelude.jkt`**, embedded with `xxd -i`. A macro call is expanded once and the expansion overwrites the call site.
 - **No 64-bit `__builtin_mul_overflow`, and no `(a * b) / b != a` check**: in wasm32 both need compiler-rt's `__multi3`, which the freestanding build doesn't link. Use `mul_ovf`.
 - **The user's shell aliases `cc`** to something else, so when compiling by hand outside `make`, call `/usr/bin/cc`.
+
+### Jalltalk (day 6) specifics
+
+Jalltalk is a bytecode VM: `./build/jalltalk part1.jal < input`, or `node run.mjs part1.jal` for wasm. The host interface is the day 1–2 one (`plat_write`, `plat_input`, `plat_fail`), with `jalltalk_run(name, src, len)`. The interpreter reads stdin at startup, so always redirect it (`< /dev/null`) when running test programs, or it hangs.
+
+- **The only globals are classes.** The top level allows only `class`, `extend` and `infix`/`infixr`, and the runtime makes `Main input` and sends `#main`. This was the user's call: don't add top-level `val`/`fun` back. Helpers are methods (`#displayNl x`, `#error: self "..."`, `#not b`); `ref` is syntax for the class `Ref`.
+- **Each class is compiled when it's declared** (one AST per declaration, then `cexp` to bytecode). So constructor patterns (`Light id`) resolve the class at parse time.
+- **The VM never recurses in C.** `run()`'s loop has three shared paths: `send`, `call` (applying blocks, selectors, classes and partials to n arguments) and `deliver`. Over-application moves the extra arguments below the head, counted in `extra` and in `Frame.extra`, and applies them to the result. `TSEND`/`TCALL` reuse the frame only when `extra == 0`; the compiler always emits `RETURN` after them, which handles the fallback.
+- **`if`, `andalso`, `orelse` and `while` are inlined** (`JUMPF`/`JUMPT`). A non-Boolean condition is sent `#mustBeBoolean` and the jump re-runs on the answer.
+- **Patterns are message sends** (`#isEmpty`, `#head`, `#tail`, `#at:`, `#=`); constructor patterns use `OP_ISKIND` plus `OP_FIELD`.
+- **Primitives** are listed in the `PRIMS(X)` X-macro as (id, class, selector). Control primitives (`value:`, `perform:withArguments:`) are handled in `run()`. Most of the library is `src/prelude.jal`.
+- **No GC**: a 512 MB bump arena. A 301×301 grid uses about 280 MB natively.
+

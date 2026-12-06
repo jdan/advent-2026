@@ -22,5 +22,6 @@ Rules of the game:
 | 3 | [03-foggy-forest](03-foggy-forest/) | TreeScript, a Lua-flavoured language that compiles to Game Boy Advance cartridges |
 | 4 | [04-perilous-pier](04-perilous-pier/) | Jean (Jordan's Lean), LaTeX papers that compile to Lean proofs (read [part 1](04-perilous-pier/part1.pdf) and [part 2](04-perilous-pier/part2.pdf), which cites it) |
 | 5 | [05-rhythmic-factory](05-rhythmic-factory/) | Jacket (Jordan's Racket), a Lisp with unhygienic macros and reader macros, where the puzzle input is read as code |
+| 6 | [06-obscured-airfield](06-obscured-airfield/) | Jalltalk (Jordan's Smalltalk), where everything is an object and every operation a message, written in Standard ML's syntax |
 
 Puzzle inputs (`input.txt`) are gitignored, because Advent of Code asks that inputs not be shared.

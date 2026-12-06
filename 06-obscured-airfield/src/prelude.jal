@@ -1,0 +1,291 @@
+(* The Jalltalk prelude.
+
+   The C core knows how to send messages and has a few primitives (Int #+,
+   String #at:, Array #at:put: ...). Everything else is here, in Jalltalk:
+   lists, booleans' methods, Dictionary and Set, printing.
+
+   As in Smalltalk, the only globals are classes. *)
+
+(* ---------------------------------------------------------------- Object *)
+
+extend Object =
+  method <> other = #not (self = other)
+  (* display shows a String's characters; printString shows "quotes" *)
+  method display = #display (#asString self)
+  method displayNl = (#display self; #display "\n")
+  method printNl = #displayNl (#printString self)
+  method asString = #printString self
+  method printString =
+    let val name = #name (#class self) in
+      (if #isVowel (#at: name 1) then "an " else "a ") ^ name
+    end
+  method :: rest = Cons self rest
+  (* f o g: anything that answers #value: can be composed *)
+  method o: g = fn x => self (g x)
+  method isUnit = false
+end
+
+extend Unit =
+  method printString = "()"
+  method isUnit = true
+end
+
+extend Class =
+  method printString = #name self
+end
+
+extend Symbol =
+  method printString = "#" ^ #asString self
+end
+
+(* --------------------------------------------------------------- Boolean *)
+
+(* `if` is compiled inline, as in Smalltalk-80: it tests for true and false
+   itself, and sends anything else #mustBeBoolean. These are the same
+   messages, for sending explicitly. *)
+extend True =
+  method not = false
+  method ifTrue: t ifFalse: f = t ()
+  method and: b = b ()
+  method or: b = true
+  method printString = "true"
+end
+
+extend False =
+  method not = true
+  method ifTrue: t ifFalse: f = f ()
+  method and: b = false
+  method or: b = b ()
+  method printString = "false"
+end
+
+(* --------------------------------------------------------- Int and Char *)
+
+extend Int =
+  method printString = #asString self
+  method abs = if self < 0 then ~self else self
+  method max: n = if self < n then n else self
+  method min: n = if self < n then self else n
+  method isEven = self mod 2 = 0
+  method isOdd = self mod 2 = 1
+  (* 1 to: 3 is [1, 2, 3] *)
+  method to: n =
+    let fun go i acc = if i < self then acc else go (i - 1) (i :: acc)
+    in go n [] end
+  method timesRepeat: f =
+    let fun go i = if i <= self then (f (); go (i + 1)) else ()
+    in go 1 end
+end
+
+extend Char =
+  method <= c = #not (c < self)
+  method > c = c < self
+  method >= c = #not (self < c)
+  method isDigit = #"0" <= self andalso self <= #"9"
+  method isVowel = #includes: "AEIOUaeiou" self
+  method digitValue = #asInteger self - #asInteger #"0"
+  method printString = "#\"" ^ #asString self ^ "\""
+end
+
+(* ------------------------------------------------------------ Collection *)
+
+(* A Collection is anything with #do:. Everything else here is built on it,
+   and answers a List. *)
+extend Collection =
+  method collect: f =
+    let val acc = ref [] in #do: self (fn x => acc := f x :: !acc); #reverse (!acc) end
+  method select: keep =
+    let val acc = ref [] in
+      #do: self (fn x => if keep x then acc := x :: !acc else ());
+      #reverse (!acc)
+    end
+  method reject: drop = #select: self (fn x => #not (drop x))
+  method flatMap: f =
+    let val acc = ref [] in
+      #do: self (fn x => #do: (f x) (fn y => acc := y :: !acc));
+      #reverse (!acc)
+    end
+  method inject: init into: f =
+    let val acc = ref init in #do: self (fn x => acc := f (!acc) x); !acc end
+  method size = #inject:into: self 0 (fn n => fn _ => n + 1)
+  method isEmpty = #size self = 0
+  method asList = #collect: self (fn x => x)
+  method anySatisfy: p =
+    let fun go [] = false
+          | go (x :: xs) = p x orelse go xs
+    in go (#asList self) end
+  method allSatisfy: p = #not (#anySatisfy: self (fn x => #not (p x)))
+  method includes: y = #anySatisfy: self (fn x => x = y)
+  method detect: p =
+    case #select: self p of
+      x :: _ => x
+    | [] => #error: self "detect: nothing matched"
+  method count: p = #size (#select: self p)
+  method sum = #inject:into: self 0 #+
+  method max = #inject:into: self (#first self) #max:
+  method min = #inject:into: self (#first self) #min:
+  method first = #head (#asList self)
+  method asSet = let val s = Set () in #do: self (#add: s); s end
+  (* The elements without repeats, in order of first appearance. *)
+  method distinct =
+    let val seen = Set () in
+      #select: self (fn x => if #includes: seen x then false else (#add: seen x; true))
+    end
+  method printString = "[" ^ #join: (#collect: self #printString) ", " ^ "]"
+end
+
+(* ------------------------------------------------------------------ List *)
+
+class List : Collection =
+  method do: f =
+    let fun go [] = ()
+          | go (x :: xs) = (f x; go xs)
+    in go self end
+  method reverse =
+    let fun go [] acc = acc
+          | go (x :: xs) acc = go xs (x :: acc)
+    in go self [] end
+  method @ ys = #inject:into: (#reverse self) ys (fn acc => fn x => x :: acc)
+  method size =
+    let fun go [] n = n
+          | go (_ :: xs) n = go xs (n + 1)
+    in go self 0 end
+  method at: i =
+    let fun go [] _ = #error: self "List at: index out of bounds"
+          | go (x :: xs) j = if j = i then x else go xs (j + 1)
+    in go self 1 end
+  method take: n = if n = 0 orelse #isEmpty self then [] else #head self :: #take: (#tail self) (n - 1)
+  method drop: n = if n = 0 orelse #isEmpty self then self else #drop: (#tail self) (n - 1)
+  method join: sep =
+    case self of
+      [] => ""
+    | x :: xs => #inject:into: xs x (fn acc => fn y => acc ^ sep ^ y)
+  method = other =
+    #respondsTo: other #isEmpty andalso
+    (case (self, other) of
+       ([], ys) => #isEmpty ys
+     | (_, []) => false
+     | (x :: xs, y :: ys) => x = y andalso xs = ys)
+  method hash = #inject:into: self 7 (fn h => fn x => (h * 31 + #hash x) mod 1000000007)
+  (* Merge sort, with lt: a b answering whether a comes before b. *)
+  method sort: lt =
+    let
+      fun merge [] ys = ys
+        | merge xs [] = xs
+        | merge (x :: xs) (y :: ys) =
+            if lt y x then y :: merge (x :: xs) ys else x :: merge xs (y :: ys)
+      fun split [] l r = (l, r)
+        | split (x :: xs) l r = split xs r (x :: l)
+      fun sort [] = []
+        | sort [x] = [x]
+        | sort xs = let val (l, r) = split xs [] [] in merge (sort l) (sort r) end
+    in sort self end
+  method sort = #sort: self #<
+end
+
+class Nil : List =
+  method isEmpty = true
+  method head = #error: self "head of []"
+  method tail = #error: self "tail of []"
+end
+
+class Cons head tail : List =
+  method isEmpty = false
+end
+
+
+(* ----------------------------------------------------------------- Array *)
+
+extend Array =
+  method do: f =
+    let fun go i = if i <= #size self then (f (#at: self i); go (i + 1)) else ()
+    in go 1 end
+  method fill: x =
+    let fun go i = if i <= #size self then (#at:put: self i x; go (i + 1)) else self
+    in go 1 end
+  method = other =
+    #isKindOf: other Array andalso #size self = #size other andalso
+    (let fun go i = i > #size self orelse (#at: self i = #at: other i andalso go (i + 1))
+     in go 1 end)
+  method hash = #inject:into: self 7 (fn h => fn x => (h * 31 + #hash x) mod 1000000007)
+  method printString = "(" ^ #join: (#collect: self #printString) ", " ^ ")"
+end
+
+(* ---------------------------------------------------------------- String *)
+
+extend String =
+  method asString = self
+  method printString = "\"" ^ self ^ "\""
+  method do: f =
+    let fun go i = if i <= #size self then (f (#at: self i); go (i + 1)) else ()
+    in go 1 end
+  method lines = #split: self "\n"
+  method isEmpty = #size self = 0
+end
+
+(* ------------------------------------------------------------ Dictionary *)
+
+(* A hash table, with a list of (key, value) pairs in each bucket. Keys are
+   compared with #= and hashed with #hash, so any object can be a key. *)
+class Dictionary : Collection =
+  val table = ref (#fill: (Array 8) [])
+  val count = ref 0
+  method index: k = #hash k mod #size (!table) + 1
+  method bucket: k = #at: (!table) (#index: self k)
+  (* The pair for k, or () *)
+  method find: k =
+    let fun go [] = ()
+          | go (pair :: rest) = if #at: pair 1 = k then pair else go rest
+    in go (#bucket: self k) end
+  method at: k ifAbsent: f =
+    case #find: self k of
+      () => f ()
+    | pair => #at: pair 2
+  method at: k =
+    #at:ifAbsent: self k (fn () => #error: self ("key not found: " ^ #printString k))
+  method includesKey: k = #not (#isUnit (#find: self k))
+  method at: k put: v =
+    case #find: self k of
+      () =>
+        (#at:put: (!table) (#index: self k) ((k, v) :: #bucket: self k);
+         count := !count + 1;
+         if !count > 2 * #size (!table) then #grow self else ();
+         v)
+    | pair => #at:put: pair 2 v
+  method at: k ifAbsentPut: f =
+    case #find: self k of
+      () => #at:put: self k (f ())
+    | pair => #at: pair 2
+  method removeKey: k =
+    if #includesKey: self k then
+      let val i = #index: self k in
+        #at:put: (!table) i (#reject: (#at: (!table) i) (fn pair => #at: pair 1 = k));
+        count := !count - 1
+      end
+    else ()
+  method grow =
+    let val old = !table in
+      table := #fill: (Array (2 * #size old)) [];
+      #do: old (fn bucket =>
+        #do: bucket (fn pair =>
+          let val i = #index: self (#at: pair 1) in
+            #at:put: (!table) i (pair :: #at: (!table) i)
+          end))
+    end
+  method size = !count
+  method keysAndValuesDo: f = #do: (!table) (fn bucket => #do: bucket (fn pair => f (#at: pair 1) (#at: pair 2)))
+  method do: f = #keysAndValuesDo: self (fn _ => f)
+  method keys = let val acc = ref [] in #keysAndValuesDo: self (fn k => fn _ => acc := k :: !acc); !acc end
+  method values = #asList self
+end
+
+(* ------------------------------------------------------------------- Set *)
+
+class Set : Collection =
+  val dict = Dictionary ()
+  method add: x = (#at:put: dict x true; x)
+  method remove: x = #removeKey: dict x
+  method includes: x = #includesKey: dict x
+  method size = #size dict
+  method do: f = #keysAndValuesDo: dict (fn k => fn _ => f k)
+end

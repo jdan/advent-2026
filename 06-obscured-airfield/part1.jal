@@ -1,0 +1,50 @@
+(* Day 6: Obscured Airfield, part 1.
+
+   The lights form a square grid, each wired to its neighbours, and the
+   manual lists the wires:
+
+       5-7,6,2      (light 5 is wired to 7, 6 and 2)
+
+   A light on the edge of the grid has fewer than four wires. Switch on the
+   edge, then every light next to a lit one, and so on inwards: the last
+   light to come on is the one in the middle. *)
+
+class Light id =
+  val wires = Set ()
+  val on = ref false
+  method connect: other = (#add: wires other; #add: (#wires other) self)
+  method onEdge = #size wires < 4
+  method switchOn = on := true
+  method isOn = !on
+end
+
+class Airfield manual =
+  val lights = Dictionary ()
+
+  (* One Light per id, made the first time the id turns up. *)
+  method light: id = #at:ifAbsentPut: lights id (fn () => Light id)
+
+  method wireUp =
+    #do: (#lines manual) (fn line =>
+      let val (id :: others) = #split: line "-," in
+        #do: others (fn other => #connect: (#light: self id) (#light: self other))
+      end)
+
+  method middle =
+    let
+      fun lastToLight ring =
+        (#do: ring #switchOn;
+         case #distinct (#reject: (#flatMap: ring #wires) #isOn) of
+           [] => ring
+         | next => lastToLight next)
+      val [middle] = lastToLight (#select: (#values lights) #onEdge)
+    in middle end
+end
+
+class Main input =
+  method main =
+    let val airfield = Airfield input in
+      #wireUp airfield;
+      #displayNl (#id (#middle airfield))
+    end
+end
