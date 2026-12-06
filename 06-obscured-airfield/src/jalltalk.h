@@ -11,6 +11,9 @@
 void plat_write(const char *buf, int len);
 /* Hand back the full puzzle input (stdin). Called at most once. */
 void plat_input(const char **buf, int *len);
+/* Read the file at `path` (for import): set *buf and answer its length, or
+ * answer -1 if it can't be read. */
+int plat_read(const char *path, int pathlen, const char **buf);
 /* Abort the run. Must not return. */
 _Noreturn void plat_fail(void);
 

@@ -211,7 +211,7 @@ static Sym *S_val, *S_fun, *S_fn, *S_let, *S_in, *S_end, *S_if, *S_then, *S_else
            *S_class, *S_method, *S_extend, *S_infix, *S_infixr, *S_andalso, *S_orelse, *S_while,
            *S_do, *S_self, *S_super, *S_true, *S_false, *S_wild, *S_eq, *S_darrow, *S_bar, *S_colon,
            *S_cons, *S_bang, *S_tilde, *S_value_, *S_value, *S_negated, *S_isEmpty, *S_head,
-           *S_tail, *S_at_, *S_dnu, *S_mustBool, *S_Nil, *S_Cons, *S_ref, *S_Main, *S_main;
+           *S_tail, *S_at_, *S_dnu, *S_mustBool, *S_Nil, *S_Cons, *S_ref, *S_Main, *S_main, *S_import;
 
 /* ------------------------------------------------------------ classes and methods */
 
@@ -1773,7 +1773,43 @@ static void extend_decl(void) {
     for (int i = 0; i < nm; i++) compile_method(k, &ms[i]);
 }
 
+static void load(const char *file, const char *src, int len, int user);
+
+/* import "part1.jal": load another file's classes. The path is relative to
+ * the importing file, and each file is loaded once. */
+static Sym *imported[256];
+static int nimported;
+
+static void import_decl(void) {
+    if (tok.t != T_STR) synerr("expected a file name: import \"part1.jal\"");
+    Str *rel = STR(tok.v);
+    int dir = slen(load_file);
+    while (dir > 0 && load_file[dir - 1] != '/') dir--;
+    char *path = alloc((unsigned long)(dir + (int)rel->h.n) + 1);
+    mcopy(path, load_file, (unsigned long)dir);
+    mcopy(path + dir, rel->s, rel->h.n);
+    path[dir + (int)rel->h.n] = 0;
+    Sym *key = intern(path);
+    int line = tok.line;
+    lex();
+    accept_t(T_SEMI);
+    for (int i = 0; i < nimported; i++) if (imported[i] == key) return;
+    if (nimported == 256) synerr("too many imports");
+    imported[nimported++] = key;
+    const char *src;
+    int len = plat_read(path, slen(path), &src);
+    if (len < 0) { cur_line = line; err_begin(); es("can't read "); es(path); err_end(); }
+    /* Load it, then carry on with this file where we left off. */
+    const char *slp = lp, *slend = lend, *sfile = load_file;
+    int sline = lline, suser = load_user;
+    Tok stok = tok;
+    load(key->s, src, len, 1);
+    lp = slp; lend = slend; lline = sline; tok = stok;
+    load_file = sfile; load_user = suser; cur_file = sfile;
+}
+
 static void top_decl(void) {
+    if (accept(S_import)) { import_decl(); return; }
     if (accept(S_class)) { class_decl(); accept_t(T_SEMI); return; }
     if (accept(S_extend)) { extend_decl(); accept_t(T_SEMI); return; }
     if (is_word(S_infix) || is_word(S_infixr)) {
@@ -1792,7 +1828,7 @@ static void top_decl(void) {
     }
     if (is_word(S_val) || is_word(S_fun))
         synerr("everything is an object: a val or fun belongs in a class, as a field, a method or a let");
-    synerr("expected class, extend or infix: a program is classes, and Jalltalk sends #main to Main");
+    synerr("expected class, extend, infix or import: a program is classes, and Jalltalk sends #main to Main");
 }
 
 static void load(const char *file, const char *src, int len, int user) {
@@ -1855,7 +1891,7 @@ static void init(void) {
     static const char *reserved[] = {
         "val", "fun", "fn", "let", "in", "end", "if", "then", "else", "case", "of", "class", "method",
         "extend", "infix", "infixr", "andalso", "orelse", "while", "do", "self", "super", "true",
-        "false", "ref", "_", "=>", "|", ":", 0
+        "false", "ref", "import", "_", "=>", "|", ":", 0
     };
     for (int i = 0; reserved[i]; i++) intern(reserved[i])->reserved = 1;
     S_val = intern("val"); S_fun = intern("fun"); S_fn = intern("fn"); S_let = intern("let");
@@ -1870,7 +1906,7 @@ static void init(void) {
     S_negated = intern("negated"); S_isEmpty = intern("isEmpty"); S_head = intern("head");
     S_tail = intern("tail"); S_at_ = intern("at:"); S_dnu = intern("doesNotUnderstand:");
     S_mustBool = intern("mustBeBoolean"); S_Nil = intern("Nil"); S_Cons = intern("Cons");
-    S_ref = intern("ref"); S_Main = intern("Main"); S_main = intern("main");
+    S_ref = intern("ref"); S_Main = intern("Main"); S_main = intern("main"); S_import = intern("import");
 
     /* SML's fixities, plus == */
     static const struct { const char *op; int prec, r; } fix[] = {
@@ -1890,6 +1926,7 @@ void jalltalk_run(const char *name, const char *src, int len) {
     init();
     plat_input(&input_buf, &input_len);
     load("prelude.jal", (const char *)prelude_jal, (int)prelude_jal_len, 0);
+    imported[nimported++] = intern(name);
     load(name, src, len, 1);
 
     /* Make Main with the puzzle input, and send it #main. */

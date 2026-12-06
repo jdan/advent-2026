@@ -49,6 +49,55 @@ class Main input =
 end
 ```
 
+Part 2 lays the grid out, then turns (and maybe flips) it so that lights 1,
+2 and 3 land on given coordinates, and asks where light 2026 lands
+([part2.jal](part2.jal)). It starts with `import "part1.jal"` and builds on
+part 1's classes:
+
+```sml
+import "part1.jal"            (* Light and Airfield. Our Main replaces part 1's. *)
+
+extend Light =
+  method isCorner = #size wires = 2
+end
+
+class Layout manual : Airfield manual =      (* part 1's Airfield, plus where each light goes *)
+  val spots = Dictionary ()
+  method layOut = ...
+end
+```
+
+Starting at a corner and walking along the edge to the next corner gives the
+first row. After that, each light in a row has exactly one wire to a light
+not yet placed: the one below it.
+
+To orient it, a point is a Gaussian integer x + yi (`class Point`, with
+`+ - * conj norm`), and turning, flipping, scaling and moving the grid is
+z ↦ a·z + b, or a·conj(z) + b. Lights 1 and 2 give a and b, and light 3
+says whether it's flipped. The map is an object that answers `#value:`, so
+it's called like a function:
+
+```sml
+class Similarity flip g1 g2 p1 p2 =
+  val d = #flipped: self g2 - #flipped: self g1
+  val n = #norm d
+  method flipped: g = if flip then #conj g else g
+  method times: g = (p2 - p1) * #conj d * (#flipped: self g - #flipped: self g1) + #scale: p1 n
+  method sends: g to: p = #times: self g = #scale: p n
+  method value: g = #divBy: (#times: self g) n
+end
+
+val [orient] =
+  #select: (#collect: [false, true] (fn flip => Similarity flip g1 g2 p1 p2))
+           (fn s => #sends:to: s g3 p3)
+...
+#displayNl (orient (#position: airfield 2026))
+```
+
+The coordinates for lights 1, 2 and 3 are in `Main` (`val manual`). The
+example's (11,20, 10,22 and 12,20, with light 7 landing at 12,22) are
+different, so `part2.jal` gives the real answer only for real input.
+
 ## Running it
 
 ```sh
@@ -56,6 +105,7 @@ make                                 # build/jalltalk
 make wasm                            # build/jalltalk.wasm (~75 KB, no WASI)
 
 ./build/jalltalk part1.jal < test.in # → 6
+pbpaste | ./build/jalltalk part2.jal # the coordinates of light 2026
 pbpaste | ./build/jalltalk part1.jal # the puzzle input, from the clipboard
 pbpaste | node run.mjs part1.jal     # the same, with the wasm build
 ```
@@ -148,7 +198,11 @@ tuples `(1, "a")` (which are Arrays), `fn pat => e | pat => e`,
 `let val/fun ... in e; e end`, `(e; e)`, `if`, `case e of pat => e | ...`,
 `while e do e`, `andalso`, `orelse`, `self`, `super`, comments `(* ... *)`.
 
-**Top level:** `class`, `extend`, `infix n op`, `infixr n op`. **In a
+**Top level:** `class`, `extend`, `infix n op`, `infixr n op`, and
+`import "file.jal"`, which loads another file's classes (once; the path is
+relative to the importing file). A class declared again replaces the earlier
+one, which is how a program's `Main` replaces the `Main` of a file it
+imports. **In a
 `let`:** `val pat = e`, `fun f pat ... = e | f pat ... = e`. `ref x` makes a
 `Ref` (it's syntax for the class `Ref`, not a function).
 

@@ -1,6 +1,7 @@
 /* Native host: Jalltalk program file as argv[1], puzzle input on stdin. */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "jalltalk.h"
 
 void plat_write(const char *buf, int len) { fwrite(buf, 1, len, stdout); }
@@ -14,6 +15,16 @@ static char *slurp(FILE *f, int *len) {
 }
 
 void plat_input(const char **buf, int *len) { *buf = slurp(stdin, len); }
+
+int plat_read(const char *path, int pathlen, const char **buf) {
+    char p[4096];
+    if (pathlen >= (int)sizeof p) return -1;
+    memcpy(p, path, (size_t)pathlen); p[pathlen] = 0;
+    FILE *f = fopen(p, "rb");
+    if (!f) return -1;
+    int len; *buf = slurp(f, &len); fclose(f);
+    return len;
+}
 
 int main(int argc, char **argv) {
     if (argc != 2) { fprintf(stderr, "usage: %s program.jal < input.txt\n", argv[0]); return 2; }

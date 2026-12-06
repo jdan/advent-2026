@@ -1,0 +1,94 @@
+(* Day 6: Obscured Airfield, part 2.
+
+   Lay the grid out, then find how to turn (and maybe flip) it so that the
+   lights 1, 2 and 3 land on the coordinates in the manual, and see where
+   light 2026 lands.
+
+   Laying out: start at a corner and walk along the edge to the next corner.
+   That's the first row. After that, each light in a row has exactly one
+   wire to a light not yet placed: the light below it.
+
+   Orienting: a point (x, y) is the Gaussian integer x + yi. Turning,
+   flipping, scaling and moving the grid is z => a·z + b, or a·conj(z) + b
+   if it's flipped. Lights 1 and 2 give a and b, and light 3 says which. *)
+
+(* Light and Airfield. Our Main replaces part 1's. *)
+import "part1.jal"
+
+class Point x y =
+  method + p = Point (x + #x p) (y + #y p)
+  method - p = Point (x - #x p) (y - #y p)
+  method * p = Point (x * #x p - y * #y p) (x * #y p + y * #x p)
+  method conj = Point x (~y)
+  method norm = x * x + y * y
+  method scale: k = Point (k * x) (k * y)
+  method divBy: k =
+    if x mod k = 0 andalso y mod k = 0 then Point (x div k) (y div k)
+    else #error: self "this point isn't on the grid"
+  method = p = #isKindOf: p Point andalso x = #x p andalso y = #y p
+  method printString = #asString x ^ "," ^ #asString y
+end
+
+(* The similarity sending g1 to p1 and g2 to p2, flipped or not. It answers
+   #value:, so it can be called like a function. a = (p2 - p1) / d, which
+   is a fraction, so it works with n times the image and divides at the end. *)
+class Similarity flip g1 g2 p1 p2 =
+  val d = #flipped: self g2 - #flipped: self g1
+  val n = #norm d
+  method flipped: g = if flip then #conj g else g
+  method times: g = (p2 - p1) * #conj d * (#flipped: self g - #flipped: self g1) + #scale: p1 n
+  method sends: g to: p = #times: self g = #scale: p n
+  method value: g = #divBy: (#times: self g) n
+end
+
+extend Light =
+  method isCorner = #size wires = 2
+end
+
+(* Part 1's Airfield, which also knows where each light goes. *)
+class Layout manual : Airfield manual =
+  val spots = Dictionary ()
+  method place: l at: p = #at:put: spots l p
+  method unplaced: l = #reject: (#wires l) (#includesKey: spots)
+
+  method layOut =
+    let
+      (* The first row, from a corner along the edge to the next corner. *)
+      fun edgeFrom l x =
+        (#place:at: self l (Point x 0);
+         if x > 0 andalso #isCorner l then [l]
+         else l :: edgeFrom (#first (#select: (#unplaced: self l) #onEdge)) (x + 1))
+      (* Each light's one unplaced wire goes to the light below it. *)
+      fun fillBelow row =
+        let val below = #collect: row (fn l => (l, #unplaced: self l)) in
+          case #at: (#first below) 2 of
+            [] => ()
+          | _ =>
+              (#do: below (fn (l, [b]) => #place:at: self b (#at: spots l + Point 0 1));
+               fillBelow (#collect: below (fn (_, [b]) => b)))
+        end
+    in
+      fillBelow (edgeFrom (#detect: lights #isCorner) 0)
+    end
+
+  method position: id = #at: spots (#at: lights (#asString id))
+end
+
+class Main input =
+  val manual = [(1, Point 47 30), (2, Point 29 59), (3, Point 56 35)]
+  val wanted = 2026
+
+  method main =
+    let
+      val layout = Layout input
+      val _ = (#wireUp layout; #layOut layout)
+      val [g1, g2, g3] = #collect: manual (fn (id, _) => #position: layout id)
+      val [p1, p2, p3] = #collect: manual (fn (_, p) => p)
+      (* Exactly one of the two fits, unless 1, 2 and 3 are in a line. *)
+      val [orient] =
+        #select: (#collect: [false, true] (fn flip => Similarity flip g1 g2 p1 p2))
+                 (fn s => #sends:to: s g3 p3)
+    in
+      #displayNl (orient (#position: layout wanted))
+    end
+end

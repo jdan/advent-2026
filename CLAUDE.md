@@ -109,7 +109,7 @@ Jacket is a Lisp interpreter: `./build/jacket part1.jkt < input`, or `node run.m
 
 ### Jalltalk (day 6) specifics
 
-Jalltalk is a bytecode VM: `./build/jalltalk part1.jal < input`, or `node run.mjs part1.jal` for wasm. The host interface is the day 1–2 one (`plat_write`, `plat_input`, `plat_fail`), with `jalltalk_run(name, src, len)`. The interpreter reads stdin at startup, so always redirect it (`< /dev/null`) when running test programs, or it hangs.
+Jalltalk is a bytecode VM: `./build/jalltalk part1.jal < input`, or `node run.mjs part1.jal` for wasm. The host interface is the day 1–2 one (`plat_write`, `plat_input`, `plat_fail`) plus `plat_read` (for `import`, given a path already resolved against the importing file), with `jalltalk_run(name, src, len)`. The interpreter reads stdin at startup, so always redirect it (`< /dev/null`) when running test programs, or it hangs.
 
 - **The only globals are classes.** The top level allows only `class`, `extend` and `infix`/`infixr`, and the runtime makes `Main input` and sends `#main`. This was the user's call: don't add top-level `val`/`fun` back. Helpers are methods (`#displayNl x`, `#error: self "..."`, `#not b`); `ref` is syntax for the class `Ref`.
 - **Each class is compiled when it's declared** (one AST per declaration, then `cexp` to bytecode). So constructor patterns (`Light id`) resolve the class at parse time.
@@ -117,5 +117,8 @@ Jalltalk is a bytecode VM: `./build/jalltalk part1.jal < input`, or `node run.mj
 - **`if`, `andalso`, `orelse` and `while` are inlined** (`JUMPF`/`JUMPT`). A non-Boolean condition is sent `#mustBeBoolean` and the jump re-runs on the answer.
 - **Patterns are message sends** (`#isEmpty`, `#head`, `#tail`, `#at:`, `#=`); constructor patterns use `OP_ISKIND` plus `OP_FIELD`.
 - **Primitives** are listed in the `PRIMS(X)` X-macro as (id, class, selector). Control primitives (`value:`, `perform:withArguments:`) are handled in `run()`. Most of the library is `src/prelude.jal`.
+- **`part2.jal` imports `part1.jal`** (`import` loads another file's classes; a redeclared class replaces the old one, so part 2's `Main` wins). Keep part 1's `Light`/`Airfield` general enough for part 2 to extend or subclass.
+- **Identity hashes are addresses**, so `Set`/`Dictionary` iteration order differs between native and wasm (part 2 may start from a different corner). Answers must not depend on it.
+- **Verifying part 2:** the example needs different coordinates, so `sed` the `val manual = ...` line of `part2.jal` (example: 1 at 11 20, 2 at 10 22, 3 at 12 20, `wanted = 7`, which should give `12,22`) into the scratchpad, with a copy of `part1.jal` beside it for the import. Check random grids against a Python reference with random rotations, flips and scales.
 - **No GC**: a 512 MB bump arena. A 301×301 grid uses about 280 MB natively.
 

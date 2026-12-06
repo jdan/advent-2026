@@ -13,6 +13,14 @@ const { instance } = await WebAssembly.instantiate(wasm, {
   env: {
     host_write: (ptr, len) => process.stdout.write(new Uint8Array(memory.buffer, ptr, len).slice()),
     host_fail: () => { throw Object.assign(new Error("jalltalk failed"), { jalltalk: true }); },
+    host_read: (ptr, len, dst, cap) => {
+      const path = Buffer.from(new Uint8Array(memory.buffer, ptr, len)).toString();
+      let data;
+      try { data = readFileSync(path); } catch { return -1; }
+      if (data.length > cap) return -1;
+      new Uint8Array(memory.buffer, dst, data.length).set(data);
+      return data.length;
+    },
   },
 });
 memory = instance.exports.memory;
