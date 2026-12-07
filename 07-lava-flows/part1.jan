@@ -1,0 +1,23 @@
+:"DAY 7: LAVA FLOWS, PART 1
+:
+:"The instructions say where places are, in no particular order:
+:"  SHOVEL is between F and C
+:"  C is -91,+60 from D
+:"  F is at 9960,13817
+:"We don't follow them by hand: each line is an equation, and they're
+:"all solved together.
+:prgmEQN
+
+:"Every line of the input, as a list.
+:Run 9999,L
+:LINE(L)
+:End
+:
+:"All of them hold, so where is the shovel?
+:Run 1,X,Y
+:For(I,1,dim(L))
+:EQN(L(I))
+:End
+:expr("SHOVEL")={X,Y}
+:End
+:Disp toString(X)+","+toString(Y)

@@ -1,0 +1,31 @@
+:"EQN(S): the line S of the instructions, as an equation about the
+:"places in it. Both parts run this, with prgmEQN.
+:
+:"Each place gets a logic variable, expr(N), shared by every line that
+:"mentions it. (On a calculator, expr( of a name is that variable.) An
+:"equation with two unknowns doesn't wait: it solves one for the other,
+:"and the line that pins one down pins down the rest. So the lines can
+:"come in any order, and be read either way round.
+:
+:Rel EQN(S)
+:Conde
+:"N is at A,B.
+:S=N+" is at "+A+","+B
+:expr(N)={expr(A),expr(B)}
+:Or
+:"N is A,B from M: N - M is A,B, for whichever of them is unknown.
+:S=N+" is "+A+","+B+" from "+M
+:expr(N)={X,Y}
+:expr(M)={P,Q}
+:X=P+expr(A)
+:Y=Q+expr(B)
+:Or
+:"N is halfway between M and M2.
+:S=N+" is between "+M+" and "+M2
+:expr(N)={X,Y}
+:expr(M)={P,Q}
+:expr(M2)={P2,Q2}
+:2X=P+P2
+:2Y=Q+Q2
+:End
+:End

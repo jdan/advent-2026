@@ -1,0 +1,21 @@
+:"DAY 7: LAVA FLOWS, PART 2
+:
+:"The barrel is under a giant X, and X is one of the places in the
+:"instructions. Some places are mentioned and never placed, and some are
+:"placed twice, so the lines have to be read the other way round, or
+:"several at once. The equations from part 1 already do that.
+:prgmEQN
+
+:"Every line of the input, as a list.
+:Run 9999,L
+:LINE(L)
+:End
+:
+:"All of them hold, so where is X?
+:Run 1,X,Y
+:For(I,1,dim(L))
+:EQN(L(I))
+:End
+:expr("X")={X,Y}
+:End
+:Disp toString(X)+","+toString(Y)
