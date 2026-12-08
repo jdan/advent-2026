@@ -1,0 +1,54 @@
+@ 40 40
+when run
+// The input is the seed, where the password starts, and how long it is.
+ask and wait
+value of answer
+set seed to value
+ask and wait
+value of answer
+set start to value
+ask and wait
+value of answer
+set count to value
+// Part 2: the security protocol changed, and the password starts further in.
+change start by 100000000000000
+// Look up each letter of the password, without making the long string.
+set password to ""
+for i from start to ((start + count) - 1)
+  letter at i
+  set password to (join password found)
+end
+say password
+
+@ 520 40
+define value of (line)
+// Everything after the colon and its space.
+set c to 1
+repeat until <(letter c of line) = ":">
+  change c by 1
+end
+set value to (letters (c + 2) to (length of line) of line)
+
+@ 520 320
+define letter at (p)
+// Step n copies the n letters starting at position n onto the end,
+// backwards. So a letter after the seed is a copy of an earlier one:
+// follow the copies back until we're in the seed.
+set q to p
+repeat until <q < ((length of seed) + 1)>
+  // How far past the seed q is. Step n writes the n letters after the
+  // first n * (n - 1) / 2 of those, so n is about the square root of twice
+  // that. Then make sure.
+  set d to (q - (length of seed))
+  set n to (ceiling of (((sqrt of ((8 * d) + 1)) - 1) / 2))
+  repeat until <((n * (n + 1)) / 2) > (d - 1)>
+    change n by 1
+  end
+  repeat until <((n * (n - 1)) / 2) < d>
+    change n by -1
+  end
+  // q is the k-th letter that step n wrote, a copy of letter 2n - k.
+  set k to (d - ((n * (n - 1)) / 2))
+  set q to ((2 * n) - k)
+end
+set found to (letter q of seed)

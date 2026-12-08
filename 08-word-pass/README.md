@@ -11,6 +11,9 @@ of the result, possibly a very long way in.
 is a copy of an earlier one, so `letter at (p)` follows the copies back
 until it lands in the seed. That makes a start position of 10¹⁵ as quick
 as one of 60.
+Part 2 moves the password 10¹⁴ letters further in, so
+[part2.jr](part2.jr) is part 1 with one more block:
+`change start by 100000000000000`.
 
 ![The Jratch editor with part1.jr, after running it on the puzzle's example input: the output is dceacbed](screenshots/editor.jpg)
 
@@ -23,6 +26,7 @@ make ide                          # build/jratch.html, the editor
 
 ./build/jratch part1.jr < test.in # → dceacbed
 pbpaste | ./build/jratch part1.jr # the puzzle input, from the clipboard
+./build/jratch part2.jr < test.in # → edebcaac
 pbpaste | node run.mjs part1.jr   # the same, with the wasm build
 open build/jratch.html            # the editor (it opens part1.jr the first time)
 node roundtrip.mjs part1.jr       # check that text → blocks → text is the same
