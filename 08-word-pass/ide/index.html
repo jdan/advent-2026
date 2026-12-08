@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jratch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>Jratch</h1>
+  <button id="run" class="go" title="Run the program on the input, all at once (Ctrl+Enter)">▶ Run</button>
+  <button id="animate" title="Run the program a block at a time, at the speed on the right">▷ Animate</button>
+  <button id="step" title="Run one block, then pause (F10)">⏭ Step</button>
+  <button id="stop" title="Stop the program">■ Stop</button>
+  <label class="speed" title="How fast Animate goes">Speed <input id="speed" type="range" min="0" max="100" value="25"> <span id="speed-label"></span></label>
+  <span class="sep"></span>
+  <button id="new">New</button>
+  <button id="open">Open…</button>
+  <button id="save" title="Download the program as a .jr file">Save</button>
+  <input id="file" type="file" accept=".jr,.txt" hidden>
+  <span id="status"></span>
+</header>
+<main>
+  <nav id="palette"></nav>
+  <section id="workspace"><div id="canvas"></div></section>
+  <aside>
+    <div class="panel">
+      <div class="title">Code <button id="apply" hidden title="Turn the code into blocks (Ctrl+S)">Apply to blocks</button></div>
+      <textarea id="code" spellcheck="false" wrap="off"></textarea>
+      <div id="code-error"></div>
+    </div>
+    <div class="panel small">
+      <div class="title">Input <span class="hint">what <i>ask and wait</i> reads, a line at a time</span></div>
+      <textarea id="input" spellcheck="false" wrap="off" placeholder="Paste the puzzle input here"></textarea>
+    </div>
+    <div class="panel small">
+      <div class="title">Variables</div>
+      <div id="vars"><span class="hint">Step or animate the program to watch its variables.</span></div>
+    </div>
+    <div class="panel small">
+      <div class="title">Output</div>
+      <pre id="output"></pre>
+    </div>
+  </aside>
+</main>
+<script>/*DATA*/</script>
+<script>/*CORE*/</script>
+<script>/*EDITOR*/</script>
+</body>
+</html>

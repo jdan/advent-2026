@@ -1,0 +1,162 @@
+:root {
+  --events: #c99a06;
+  --control: #e2862b;
+  --operators: #45a557;
+  --variables: #e3663b;
+  --lists: #c8502f;
+  --looks: #8c63d9;
+  --sensing: #3c9ad4;
+  --myblocks: #d44f80;
+  --notes: #f4e9a8;
+  --bg: #f3f4f7;
+  --line: #d9dce3;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; background: var(--bg); color: #222; }
+
+header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #2d3142; color: white; }
+header h1 { font-size: 18px; margin: 0 12px 0 0; letter-spacing: .5px; }
+header button { font: inherit; font-size: 13px; padding: 5px 12px; border: 0; border-radius: 6px; background: #4a5068; color: white; cursor: pointer; }
+header button:hover { background: #5b6280; }
+header button.go { background: #3e9b52; }
+header button.go:hover { background: #48b05f; }
+header .sep { width: 12px; }
+header .speed { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-left: 8px; opacity: .9; }
+header .speed input { width: 110px; }
+#speed-label { min-width: 52px; font-variant-numeric: tabular-nums; }
+body[data-mode="animating"] #animate, body[data-mode="paused"] #step { background: #6a7192; }
+#status { margin-left: auto; font-size: 13px; opacity: .8; }
+
+main { flex: 1; display: grid; grid-template-columns: 250px minmax(0, 1fr) 400px; min-height: 0; }
+
+#palette { overflow-y: auto; background: white; border-right: 1px solid var(--line); padding: 8px 10px 40px; user-select: none; }
+#palette h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: #555; margin: 16px 0 6px; display: flex; align-items: center; gap: 6px; }
+#palette h2::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+#palette .item { margin: 6px 0; }
+#palette button.make { font: inherit; font-size: 12px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fafafa; cursor: pointer; margin: 2px 0 6px; }
+
+#workspace { position: relative; overflow: auto; background-color: #fbfbfd;
+  background-image: radial-gradient(#dde0e8 1px, transparent 1px); background-size: 24px 24px; }
+#canvas { position: relative; width: 3000px; height: 3000px; }
+.script { position: absolute; }
+
+aside { display: flex; flex-direction: column; border-left: 1px solid var(--line); background: white; min-height: 0; }
+.panel { display: flex; flex-direction: column; min-height: 0; flex: 2; border-bottom: 1px solid var(--line); }
+.panel.small { flex: 1; }
+.panel .title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: #555; padding: 6px 10px; display: flex; align-items: center; gap: 8px; }
+.panel .title .hint { text-transform: none; font-weight: normal; letter-spacing: 0; color: #888; }
+.panel .title button { font: inherit; font-size: 11px; text-transform: none; padding: 2px 8px; border: 0; border-radius: 5px; background: #3c9ad4; color: white; cursor: pointer; }
+.panel textarea, .panel pre { flex: 1; margin: 0; border: 0; border-top: 1px solid var(--line); padding: 8px 10px; resize: none; outline: none;
+  font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; overflow: auto; tab-size: 2; }
+#code.dirty { background: #fffdf3; }
+#code-error { color: #b42318; font: 12px ui-monospace, Menlo, monospace; padding: 0 10px; white-space: pre-wrap; }
+#code-error:not(:empty) { padding: 6px 10px; border-top: 1px solid var(--line); background: #fff5f4; }
+#output.failed { color: #b42318; }
+#vars { flex: 1; overflow: auto; border-top: 1px solid var(--line); padding: 6px 10px; font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+#vars .hint { color: #888; font-family: ui-sans-serif, system-ui, sans-serif; }
+#vars .group { color: #888; font-size: 11px; font-family: ui-sans-serif, system-ui, sans-serif; margin-top: 4px; }
+#vars .var { display: flex; gap: 8px; white-space: nowrap; }
+#vars .k { color: #c8502f; min-width: 64px; }
+#vars .var.input .k { color: #d44f80; }
+#vars .var.answer .k { color: #3c9ad4; }
+#vars .v { overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------------------------------------------------------------- blocks */
+
+/* Windows 98: everything is square, raised with a two-pixel bevel (light
+ * on the top and left, dark on the bottom and right), and text boxes are
+ * sunk into the surface. The bevel colours come from the block's colour. */
+.block { --c: #888; color: white; font-size: 13px; line-height: 1; white-space: nowrap; position: relative;
+  --hi: color-mix(in srgb, var(--c), white 72%);
+  --hi2: color-mix(in srgb, var(--c), white 32%);
+  --lo: color-mix(in srgb, var(--c), black 68%);
+  --lo2: color-mix(in srgb, var(--c), black 32%);
+  --raised: inset 1px 1px var(--hi), inset -1px -1px var(--lo), inset 2px 2px var(--hi2), inset -2px -2px var(--lo2); }
+.block .row { display: flex; align-items: center; gap: 5px; }
+.label { pointer-events: none; text-shadow: 1px 1px 0 var(--lo2); }
+
+.stmt { width: max-content; min-width: 60px; cursor: grab; }
+.stmt > .row { background: var(--c); padding: 7px 10px; min-height: 34px; box-shadow: var(--raised); }
+
+/* A C block is one raised shape: the top bar, an arm down the left, and a
+ * foot (with an else bar in the middle), so the edges inside the mouth are
+ * drawn piece by piece. */
+.stmt.c > .row:first-child { position: relative;
+  box-shadow: inset 1px 1px var(--hi), inset 2px 2px var(--hi2), inset -1px 0 var(--lo), inset -2px 0 var(--lo2); }
+.stmt.c > .row:first-child::after, .stmt.c > .mid::after { content: ""; position: absolute; left: 14px; right: 0; bottom: 0; height: 2px;
+  background: linear-gradient(var(--lo2) 50%, var(--lo) 50%); }
+.stmt.c > .mouth { padding-left: 14px; min-height: 22px;
+  background: linear-gradient(90deg, var(--hi) 0 1px, var(--hi2) 1px 2px, var(--c) 2px 12px, var(--lo2) 12px 13px, var(--lo) 13px 14px, transparent 14px); }
+.stmt.c > .mouth > .stack { min-height: 22px; }
+.stmt.c > .mid { position: relative; padding: 5px 10px; min-height: 26px;
+  box-shadow: inset 1px 0 var(--hi), inset 2px 0 var(--hi2), inset -1px 0 var(--lo), inset -2px 0 var(--lo2); }
+.stmt.c > .mid::before, .stmt.c > .foot::before { content: ""; position: absolute; left: 14px; right: 1px; top: 0; height: 2px;
+  background: linear-gradient(var(--hi) 50%, var(--hi2) 50%); }
+.stmt.c > .foot { position: relative; background: var(--c); height: 16px; min-width: 60px;
+  box-shadow: inset 1px 0 var(--hi), inset 2px 0 var(--hi2), inset -1px -1px var(--lo), inset -2px -2px var(--lo2); }
+
+/* Hat blocks are title bars. */
+.stmt.hat > .row { min-width: 120px; padding-top: 9px; padding-bottom: 9px; font-weight: 700;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c), black 45%), color-mix(in srgb, var(--c), white 15%)); }
+
+.expr { display: inline-flex; align-items: center; gap: 4px; background: var(--c); padding: 3px 7px; min-height: 26px;
+  box-shadow: var(--raised); cursor: grab; }
+/* A hexagon can't have a box-shadow, so its bevel is three stacked
+ * hexagons: light-over-dark, then a lighter-over-darker one inset by a
+ * pixel, then the face. */
+.expr.boolean { box-shadow: none; padding: 3px 14px;
+  background: linear-gradient(var(--hi) 50%, var(--lo) 50%);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%); }
+.expr.boolean::before, .expr.boolean::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+.expr.boolean::before { background: linear-gradient(var(--hi2) 50%, var(--lo2) 50%);
+  clip-path: polygon(10.5px 1px, calc(100% - 10.5px) 1px, calc(100% - 1.3px) 50%, calc(100% - 10.5px) calc(100% - 1px), 10.5px calc(100% - 1px), 1.3px 50%); }
+.expr.boolean::after { background: var(--c);
+  clip-path: polygon(11px 2px, calc(100% - 11px) 2px, calc(100% - 2.6px) 50%, calc(100% - 11px) calc(100% - 2px), 11px calc(100% - 2px), 2.6px 50%); }
+.expr.var { padding: 3px 8px; }
+
+/* Text boxes: sunken, white. */
+.slot { font: inherit; font-size: 12.5px; color: #000; background: white; border: 0; border-radius: 0; height: 22px; padding: 0 6px;
+  min-width: 26px; text-align: center; outline: none;
+  box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf; }
+.slot.text { text-align: left; }
+.slot:focus { outline: 1px dotted #000; outline-offset: -4px; }
+.slot.name, .slot.listname { background: var(--lo2); color: white;
+  box-shadow: inset 1px 1px var(--lo), inset -1px -1px var(--hi2), inset 2px 2px color-mix(in srgb, var(--c), black 50%), inset -2px -2px var(--c); }
+.slot.name:focus, .slot.listname:focus { outline-color: #fff; }
+.expr.var > .slot.name { background: transparent; box-shadow: none; padding: 0 2px; text-shadow: 1px 1px 0 var(--lo2); }
+.listwrap { display: inline-flex; align-items: center; gap: 1px; font-weight: 600; }
+.empty-bool { position: relative; display: inline-block; width: 34px; height: 20px;
+  background: linear-gradient(var(--lo) 50%, var(--hi) 50%);
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%); }
+.empty-bool::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--c), black 22%);
+  clip-path: polygon(10px 2px, calc(100% - 10px) 2px, calc(100% - 2.6px) 50%, calc(100% - 10px) calc(100% - 2px), 10px calc(100% - 2px), 2.6px 50%); }
+.drop-hover { outline: 2px solid #000080; outline-offset: 1px; }
+.empty-bool.drop-hover { background: #000080; }
+
+/* Comments are tooltips. */
+.comment > .row { background: #ffffe1; color: #000; font-style: italic; box-shadow: inset 0 0 0 1px #000; }
+.comment .label { text-shadow: none; }
+.slot.note { background: transparent; color: #000; font-style: italic; text-align: left; min-width: 120px; box-shadow: none; }
+
+/* The block that's about to run, when stepping, and the one that failed. */
+.running > .row:first-child, .expr.running { position: relative; z-index: 5; outline: 3px solid #ffd800; outline-offset: 1px; filter: brightness(1.12); }
+.errored > .row:first-child, .expr.errored { position: relative; z-index: 5; outline: 3px solid #e0001b; outline-offset: 1px; }
+
+.cat-events { --c: var(--events); }
+.cat-control { --c: var(--control); }
+.cat-operators { --c: var(--operators); }
+.cat-variables { --c: var(--variables); }
+.cat-lists { --c: var(--lists); }
+.cat-looks { --c: var(--looks); }
+.cat-sensing { --c: var(--sensing); }
+.cat-myblocks { --c: var(--myblocks); }
+.cat-notes { --c: var(--notes); }
+
+.param { cursor: copy; }
+#palette .block { cursor: grab; }
+
+.dragging { position: absolute; z-index: 1000; pointer-events: none; opacity: .92; filter: drop-shadow(3px 3px 0 rgba(0,0,0,.35)); }
+.insert-line { position: absolute; z-index: 999; height: 4px; width: 90px; background: #000080; pointer-events: none; }
+#palette.trash { background: #fdf0ef; }
