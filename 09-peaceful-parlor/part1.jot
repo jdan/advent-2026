@@ -1,0 +1,59 @@
+⍝ Day 9, part 1: deduce the damaged traces, then price the printing.
+⍝
+⍝ Every cell keeps the set of shapes it could be: a row of six 0s and 1s,
+⍝ one for each of | - F 7 L J. A trace that was drawn is one shape, a
+⍝ damaged one could be any, and an obstruction is none. Then every cell
+⍝ looks at its four neighbors at once, and keeps a shape only if each
+⍝ neighbor could agree with it (connecting back, or not), until nothing
+⍝ changes. Past the edge of the board is like an obstruction.
+
+board is input
+shapes is '|-F7LJ'
+
+⍝ which way each shape connects: up, down, left, right
+connects is 6 4 reshape 1 1 0 0  0 0 1 1  0 1 0 1  0 1 1 0  1 0 0 1  1 0 1 0
+
+possible is (board outer equal shapes) or (board equal '.') outer and 6 reshape 1
+
+⍝ alpha is a direction (0 up, 1 down, 2 left, 3 right) and the one facing
+⍝ back; omega is what the neighbor that way could be. Which of our shapes
+⍝ can it live with?
+agree is {
+  mine is connects[;alpha[0]]
+  theirs is connects[;alpha[1]]
+  can_meet is omega or dot and theirs
+  can_miss is (not any omega) or omega or dot and not theirs
+  (can_meet outer and mine) or can_miss outer and not mine
+}
+step is {
+  up is 0 1 agree neighbor_up omega
+  down is 1 0 agree neighbor_down omega
+  left_side is 2 3 agree neighbor_left omega
+  right_side is 3 2 agree neighbor_right omega
+  omega and up and down and left_side and right_side
+}
+deduced is step fixpoint possible
+
+⍝ A cell with one shape left is known: its base cost, times 1 + its row
+⍝ + 1000 × its column.
+known is 1 equal sum deduced
+cost is known times deduced plus dot times 2 3 5 7 11 13
+rows is range first shape board
+columns is range (shape board)[1]
+position is 1 plus rows outer plus 1000 times columns
+sum ravel cost times position
+
+⍝ Terse:
+⍝ a←⍞
+⍝ b←'|-F7LJ'
+⍝ c←6 4⍴1 1 0 0 0 0 1 1 0 1 0 1 0 1 1 0 1 0 0 1 1 0 1 0
+⍝ d←(a∘.=b)∨(a='.')∘.∧6⍴1
+⍝ e←{f←c[;⍺[0]]⋄g←c[;⍺[1]]⋄h←⍵∨.∧g⋄i←(~∨/⍵)∨⍵∨.∧~g⋄(h∘.∧f)∨i∘.∧~f}
+⍝ j←{k←0 1 e⍐⍵⋄l←1 0 e⍗⍵⋄m←2 3 e⍇⍵⋄n←3 2 e⍈⍵⋄⍵∧k∧l∧m∧n}
+⍝ o←j⍣≡d
+⍝ p←1=+/o
+⍝ q←p×o+.×2 3 5 7 11 13
+⍝ r←⍳⊃⍴a
+⍝ s←⍳(⍴a)[1]
+⍝ t←1+r∘.+1000×s
+⍝ +/,q×t

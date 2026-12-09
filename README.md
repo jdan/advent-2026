@@ -25,5 +25,6 @@ Rules of the game:
 | 6 | [06-obscured-airfield](06-obscured-airfield/) | Jalltalk (Jordan's Smalltalk), where everything is an object and every operation a message, written in Standard ML's syntax |
 | 7 | [07-lava-flows](07-lava-flows/) | miniJanren (Jordan's miniKanren), logic programming in TI-BASIC |
 | 8 | [08-word-pass](08-word-pass/) | Jratch (Jordan's Scratch), a block language with a drag-and-drop editor in the browser, whose programs are also text |
+| 9 | [09-peaceful-parlor](09-peaceful-parlor/) | Jot, an APL that you can write in glyphs or in English |
 
 Puzzle inputs (`input.txt`) are gitignored, because Advent of Code asks that inputs not be shared.
