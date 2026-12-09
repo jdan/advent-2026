@@ -1574,6 +1574,7 @@ static int shy;   /* the last expression was an assignment: don't print it */
 static Val expr(Env *env, int i, int j) {
     int cap = j - i + 2, n = 0;
     Val *it = zalloc(sizeof(Val) * (unsigned long)cap);
+    char *lit = zcalloc((unsigned long)cap);   /* the item is a run of number literals */
     int p = i;
     shy = 0;
     while (p < j) {
@@ -1585,7 +1586,7 @@ static Val expr(Env *env, int i, int j) {
             int q = p; while (q < j && toks[q].t == T_NUM) q++;
             Arr *a = q - p == 1 ? ascalar(t->num) : avec(0, q - p);
             if (q - p > 1) for (int k = p; k < q; k++) a->d[k - p] = toks[k].num;
-            it[n++] = varr(a); p = q; continue;
+            lit[n] = 1; it[n++] = varr(a); p = q; continue;
         }
         case T_STR: {
             Arr *a = t->ncp == 1 ? ascalar(t->cps[0]) : avec(1, t->ncp);
@@ -1671,12 +1672,33 @@ static Val expr(Env *env, int i, int j) {
         }
     }
     if (!n) die("an empty expression");
+    /* Stranding: single values (and runs of numbers) side by side are a vector, as in 1 2 x 3. */
+    int m = 0;
+    for (int k = 0; k < n;) {
+        int e = k;
+        while (e < n && it[e].k == V_ARR) e++;
+        if (e - k > 1) {
+            i64 len = 0; int chr = -1;
+            for (int q = k; q < e; q++) {
+                Arr *a = it[q].a;
+                if (a->rank && !lit[q]) die("two arrays side by side need a function between them (Jot has no nested arrays, so only single values can stand side by side)");
+                if (chr >= 0 && a->chr != chr) die("can't put characters and numbers in one vector");
+                chr = a->chr; len += a->n;
+            }
+            Arr *v = avec(chr, len); i64 o = 0;
+            for (int q = k; q < e; q++) { for (i64 x = 0; x < it[q].a->n; x++) v->d[o++] = it[q].a->d[x]; vdec(it[q]); }
+            it[m++] = varr(v); k = e;
+        } else if (e > k) it[m++] = it[k++];
+        else it[m++] = it[k++];
+    }
+    n = m;
+    zfree(lit);
     Val res;
     if (it[n - 1].k == V_ARR) {   /* … A f B: apply right to left */
         Val acc = it[n - 1];
         int k = n - 2;
         while (k >= 0) {
-            if (it[k].k != V_FN) die("two arrays side by side need a function between them (Jot has no nested arrays)");
+            if (it[k].k != V_FN) die("internal: two arrays side by side");
             Fn *f = it[k].f;
             Arr *rr;
             if (k >= 1 && it[k - 1].k == V_ARR) { rr = call(f, it[k - 1].a, acc.a); vdec(it[k - 1]); vdec(it[k]); k -= 2; }

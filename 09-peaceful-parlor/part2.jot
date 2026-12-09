@@ -1,0 +1,126 @@
+⍝ Day 9, part 2: repair every damaged trace, so the traces make one loop.
+⍝
+⍝ Part 1's deduction, plus one rule: two cells on the same stretch of
+⍝ connected traces can't be joined, because that closes a loop that
+⍝ leaves the rest of the board out. The two take turns until nothing
+⍝ changes, and the board is solved without guessing.
+
+board is input
+shapes is '|-F7LJ'
+
+⍝ which way each shape connects: up, down, left, right
+connects is 6 4 reshape 1 1 0 0  0 0 1 1  0 1 0 1  0 1 1 0  1 0 0 1  1 0 1 0
+
+possible is (board outer equal shapes) or (board equal '.') outer and 6 reshape 1
+
+⍝ alpha is a direction (0 up, 1 down, 2 left, 3 right) and the one facing
+⍝ back; omega is what the neighbor that way could be. Which of our shapes
+⍝ can it live with?
+agree is {
+  mine is connects[;alpha[0]]
+  theirs is connects[;alpha[1]]
+  can_meet is omega or dot and theirs
+  can_miss is (not any omega) or omega or dot and not theirs
+  (can_meet outer and mine) or can_miss outer and not mine
+}
+step is {
+  up is 0 1 agree neighbor_up omega
+  down is 1 0 agree neighbor_down omega
+  left_side is 2 3 agree neighbor_left omega
+  right_side is 3 2 agree neighbor_right omega
+  omega and up and down and left_side and right_side
+}
+
+
+⍝ Which cells are on the same stretch? Number the cells, and give each one
+⍝ the smallest number on its stretch. A stretch can be thousands of cells
+⍝ long, so rather than spreading a number one cell at a time, walk away
+⍝ from each cell both ways by pointer doubling: 1, 2, 4, … cells per jump,
+⍝ remembering the smallest number passed. 16 doublings cover the board.
+height is first shape board
+width is (shape board)[1]
+cells is height times width
+trace is not board equal '#'
+ids is (height, width) reshape range cells
+towards is ids outer plus (negate width), width, ¯1, 1
+
+⍝ omega: what every cell could be. The result: each cell's smallest number
+⍝ on its stretch (¯2 for an obstruction).
+stretches is {
+  ⍝ the directions every possible shape of a cell connects
+  forced is (trace outer and 4 reshape 1) and not omega or dot and not connects
+  count is sum forced
+  ⍝ its neighbors that way: the lower-numbered one, and the other (¯1: none)
+  first_way is ravel ((count greater 0) times minimum (forced times towards) plus (not forced) times cells) minus count equal 0
+  second_way is ravel ((count equal 2) times maximum forced times towards) minus count less 2
+  ⍝ A walker is a cell and one of its two ways (2 × cell + way). It steps
+  ⍝ to that neighbor, and on out of it the way it didn't come in. With
+  ⍝ nowhere to go, it stays.
+  ways is ravel transpose 2 cells reshape first_way, second_way
+  owner is floor (range 2 times cells) divide 2
+  moving is ways greater_eq 0
+  goes_to is 0 max ways
+  out_the_back is first_way[goes_to] equal owner
+  walk is (moving times (2 times goes_to) plus out_the_back) plus (not moving) times range 2 times cells
+  smallest is owner min (moving times goes_to) plus (not moving) times owner
+  jump is {
+    walks is omega[0;]
+    least is omega[1;]
+    (2, tally walks) reshape walks[walks], least min least[walks]
+  }
+  doubled is (jump power 16) (2, 2 times cells) reshape walk, smallest
+  numbers is minimum cells 2 reshape doubled[1;]
+  (trace times (height, width) reshape numbers) minus 2 times not trace
+}
+
+⍝ The rule: drop the shapes that would join a cell to a neighbor on its own
+⍝ stretch, unless the stretch is everything and that closes the big loop.
+no_small_loops is {
+  number is stretches omega
+  done is 1 equal tally unique (ravel trace) replicate ravel number
+  forced is (trace outer and 4 reshape 1) and not omega or dot and not connects
+  bad_up is (not done) and (number equal ¯1 neighbor_up number) and not forced[;;0]
+  bad_down is (not done) and (number equal ¯1 neighbor_down number) and not forced[;;1]
+  bad_left is (not done) and (number equal ¯1 neighbor_left number) and not forced[;;2]
+  bad_right is (not done) and (number equal ¯1 neighbor_right number) and not forced[;;3]
+  ok is not (bad_up outer and connects[;0]) or (bad_down outer and connects[;1]) or (bad_left outer and connects[;2]) or bad_right outer and connects[;3]
+  omega and ok
+}
+round is {no_small_loops step fixpoint omega}
+repaired is round fixpoint possible
+
+⍝ The price, as in part 1, once every trace is known.
+known is 1 equal sum repaired
+cost is known times repaired plus dot times 2 3 5 7 11 13
+rows is range height
+columns is range width
+position is 1 plus rows outer plus 1000 times columns
+total is sum ravel cost times position
+answer is {omega equal 0 : total ⋄ 'some damaged traces are still unknown'}
+answer sum ravel trace and not known
+
+⍝ Terse:
+⍝ a←⍞
+⍝ b←'|-F7LJ'
+⍝ c←6 4⍴1 1 0 0 0 0 1 1 0 1 0 1 0 1 1 0 1 0 0 1 1 0 1 0
+⍝ d←(a∘.=b)∨(a='.')∘.∧6⍴1
+⍝ e←{f←c[;⍺[0]]⋄g←c[;⍺[1]]⋄h←⍵∨.∧g⋄i←(~∨/⍵)∨⍵∨.∧~g⋄(h∘.∧f)∨i∘.∧~f}
+⍝ j←{k←0 1 e⍐⍵⋄l←1 0 e⍗⍵⋄m←2 3 e⍇⍵⋄n←3 2 e⍈⍵⋄⍵∧k∧l∧m∧n}
+⍝ o←⊃⍴a
+⍝ p←(⍴a)[1]
+⍝ q←o×p
+⍝ r←~a='#'
+⍝ s←(o,p)⍴⍳q
+⍝ t←s∘.+(-p),p,¯1,1
+⍝ u←{v←(r∘.∧4⍴1)∧~⍵∨.∧~c⋄w←+/v⋄x←,((w>0)×⌊/(v×t)+(~v)×q)-w=0⋄y←,((w=2)×⌈/v×t)-w<2⋄z←,⍉2 q⍴x,y⋄aa←⌊(⍳2×q)÷2⋄ab←z≥0⋄ac←0⌈z⋄ad←x[ac]=aa⋄ae←(ab×(2×ac)+ad)+(~ab)×⍳2×q⋄af←aa⌊(ab×ac)+(~ab)×aa⋄ag←{ah←⍵[0;]⋄ai←⍵[1;]⋄(2,≢ah)⍴ah[ah],ai⌊ai[ah]}⋄aj←(ag⍣16)(2,2×q)⍴ae,af⋄ak←⌊/q 2⍴aj[1;]⋄(r×(o,p)⍴ak)-2×~r}
+⍝ al←{am←u⍵⋄an←1=≢∪(,r)/,am⋄v←(r∘.∧4⍴1)∧~⍵∨.∧~c⋄ao←(~an)∧(am=¯1⍐am)∧~v[;;0]⋄ap←(~an)∧(am=¯1⍗am)∧~v[;;1]⋄aq←(~an)∧(am=¯1⍇am)∧~v[;;2]⋄ar←(~an)∧(am=¯1⍈am)∧~v[;;3]⋄as←~(ao∘.∧c[;0])∨(ap∘.∧c[;1])∨(aq∘.∧c[;2])∨ar∘.∧c[;3]⋄⍵∧as}
+⍝ au←{al j⍣≡⍵}
+⍝ av←au⍣≡d
+⍝ aw←1=+/av
+⍝ ax←aw×av+.×2 3 5 7 11 13
+⍝ ay←⍳o
+⍝ az←⍳p
+⍝ ba←1+ay∘.+1000×az
+⍝ bb←+/,ax×ba
+⍝ bc←{⍵=0:bb⋄'some damaged traces are still unknown'}
+⍝ bc+/,r∧~aw

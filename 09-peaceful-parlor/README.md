@@ -63,6 +63,19 @@ could agree with it, by connecting back or by not connecting. `fixpoint`
 repeats the step until nothing changes. On realistic boards that takes
 10 to 20 steps, and a 140 × 140 board takes about 0.3 seconds.
 
+Part 2 repairs every damaged trace so that all of them make one closed
+loop. [part2.jot](part2.jot) adds one rule to part 1's deduction: two
+cells on the same stretch of connected traces can't be joined, because that
+closes a loop that leaves the rest of the board out. The two take turns
+until nothing changes, and that solves the board without any guessing.
+
+Telling which cells share a stretch is the hard part in array form.
+Spreading a number along a stretch one cell per step would take thousands
+of steps, so the program uses pointer doubling. A walker leaves each cell in
+each of its two directions, and every round it jumps twice as far,
+remembering the smallest cell number it has passed. After 16 rounds, every
+cell knows the smallest number on its stretch.
+
 ## Running it
 
 ```sh
@@ -70,10 +83,12 @@ make                              # build/jot
 make wasm                         # build/jot.wasm (no WASI)
 
 ./build/jot part1.jot < test.in   # → 290521
+./build/jot part2.jot < test.in   # → 662985
 pbpaste | ./build/jot part1.jot   # the puzzle input, from the clipboard
 pbpaste | node run.mjs part1.jot  # the same, with the wasm build
 ./build/jot --terse part1.jot     # in glyphs
 ./check.sh part1.jot              # is the terse comment up to date, and does it agree?
+./check.sh part2.jot
 ```
 
 ## The language
@@ -85,8 +100,8 @@ APL's rules:
   maybe one on its left: `⍴ x` is x's shape, `2 3 ⍴ x` reshapes it.
 - **Operators make functions.** `+/` sums, `∘.×` is a times table and
   `+.×` is matrix multiplication.
-- **Arrays.** Numbers side by side are a vector (`1 2 3`), and `'text'` is
-  a vector of characters.
+- **Arrays.** Single values side by side are a vector (`1 2 x 3`, if x is a
+  single number), and `'text'` is a vector of characters.
 
 Jot's own choices:
 
