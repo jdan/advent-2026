@@ -158,3 +158,15 @@ Jot is an APL-family interpreter: `./build/jot part1.jot < input`, or `node run.
 - **Memory is reference counted**, with power-of-two free lists over a 1 GB static heap. Functions take borrowed `Arr *` and return a new reference. `zalloc` doesn't zero memory: use `zcalloc` when that matters (stale column widths in `format` were a bug).
 - **Dfns can't recurse**: each call is a C call (`call_dfn` → `expr`), so a `{` token that's already running is an error. Loops are `⍣`, `/` and `¨`.
 - **Verify** part 1 against `ref.py`-style local propagation (arc consistency to a fixpoint), not anything stronger: "try each shape and look for a contradiction" overshoots the third example (2080566 instead of 1853455). Generate valid random boards as covers by loops (plaquette flips from 2×2 loops) with 2×2 obstruction blocks, then damage cells. Don't crop them, which makes them inconsistent.
+
+### JOOP (day 10) specifics
+
+JOOP is a bytecode VM: `./build/joop part1.joop < input`, or `node run.mjs part1.joop` for wasm. The host interface is the day 1–2 one plus `plat_read` (for `require_relative`), with `joop_main(name, src, len, mode)`. Stdin is read only when a program asks for it. `--diagram` (text) and `--diagram=svg` draw the class diagram instead of running.
+
+- **The user's call:** the solution optimizes for OOP architecture (inheritance, abstract classes, public and private methods, static methods), not for succinctness. Part 2 should `require_relative "part1"` and subclass or extend; part 1's main program is behind `if __FILE__ == $0`.
+- **Phases**: `parse_file` (everything, classes in any order) → `link_class` (layouts, method tables `vt`, the OOP checks) → `finish_fn` (bytecode, plus checks on self calls and calls on named classes) → `run`. Locals are resolved while parsing, which is also when a variable is marked `captured` (it then lives in a `Cell`).
+- **Primitives** are listed in the `PRIMS(X)` X-macro as (id, class, name), need a `primitive def` in `src/prelude.joop` for their signature, and a `case` in `prim()`. `new`, `call`, `raise` and `send` are handled in `run()`. A primitive raises by returning `raise_(...)` (which is `UNDEF`).
+- **C can't call back into JOOP**, so hash keys and arrays whose elements define their own `==`/`hash` take a slow path in the prelude (`Hash#entry_for`, `Array#==`): the native primitive answers nil to ask for it.
+- **The GC runs only at `OP_LOOP` and on entering a method or block.** Anything new kept in a C global must be marked in `gc()`. Build with `-DGC_MIN=50` (and `-fsanitize=address,undefined`) to collect constantly, and check that the output is unchanged.
+- **`src/diagram.c` is included by `joop.c`.** It lays out in character cells and draws them as text or SVG. After changing it or `part1.joop`, regenerate `part1.svg` (`./build/joop --diagram=svg part1.joop > part1.svg`) and look at it (`rsvg-convert part1.svg -o x.png`).
+- **Verify** part 1 against a BFS over the joint set of robot positions, on small random maps (blocked and unreachable ones too).

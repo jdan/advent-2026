@@ -1,0 +1,847 @@
+# JOOP's standard library. `primitive def` methods are written in C (see
+# PRIMS in joop.c); their signatures are declared here.
+
+class Object
+  def initialize
+  end
+  primitive def ==(other)
+  primitive def equal?(other)
+  primitive def class
+  primitive def hash
+  primitive def to_s
+  primitive def is_a?(type)
+  primitive def respond_to?(name)
+  primitive def send(name, *args)
+  primitive def field_values
+  def ===(other) = self == other
+  def nil? = false
+  def instance_of?(type) = self.class == type
+  def tap
+    yield self
+    self
+  end
+  def then = yield(self)
+
+  def inspect
+    fields = field_values.map { |name, value| "#{name}=#{value.is_a?(String) ? value.inspect : value}" }
+    fields.empty? ? to_s : "#<#{self.class.name} #{fields.join(", ")}>"
+  end
+
+  private
+
+  primitive def write(text)
+  primitive def raise(what, message = nil)
+
+  def print(*things) : Void
+    things.each { |x| write x.to_s }
+  end
+
+  def puts(*things) : Void
+    write "\n" if things.empty?
+    things.each do |x|
+      if x.is_a?(Array)
+        x.each { |y| puts y }
+      else
+        write x.to_s
+        write "\n"
+      end
+    end
+  end
+
+  def p(*things)
+    things.each { |x| puts x.inspect }
+    things.size == 1 ? things[0] : things
+  end
+
+  def loop
+    while true
+      yield
+    end
+  end
+end
+
+class Class
+  primitive def new(*args)
+  primitive def name
+  primitive def superclass
+  primitive def subclasses
+  primitive def abstract?
+  primitive def ===(object)
+  def to_s = name
+  def inspect = name
+end
+
+class NilClass
+  def nil? = true
+  def to_s = ""
+  def inspect = "nil"
+  def to_a = []
+  def to_i = 0
+end
+
+class Boolean
+  def &(other) = self ? !!other : false
+  def |(other) = self ? true : !!other
+  def ^(other) = self ? !other : !!other
+  def inspect = to_s
+end
+
+class Symbol implements Comparable
+  primitive def to_s
+  def <=>(other) = to_s <=> other.to_s
+  def inspect = ":" + to_s
+  def to_sym = self
+end
+
+class Proc
+  primitive def call(*args)
+  def [](*args) = raise(ArgumentError, "call a Proc with .call or .()")
+end
+
+interface Comparable
+  abstract def <=>(other)
+  def <(other) = (self <=> other) < 0
+  def <=(other) = (self <=> other) <= 0
+  def >(other) = (self <=> other) > 0
+  def >=(other) = (self <=> other) >= 0
+  def between?(low, high) = self >= low && self <= high
+  def clamp(low, high) = self < low ? low : self > high ? high : self
+end
+
+interface Enumerable
+  abstract def each
+
+  def to_a
+    all = []
+    each { |x| all << x }
+    all
+  end
+
+  def map
+    all = []
+    each { |x| all << yield(x) }
+    all
+  end
+
+  def flat_map
+    all = []
+    each do |x|
+      y = yield(x)
+      y.is_a?(Array) ? y.each { |z| all << z } : all << y
+    end
+    all
+  end
+
+  def select
+    all = []
+    each { |x| all << x if yield(x) }
+    all
+  end
+
+  def reject
+    all = []
+    each { |x| all << x unless yield(x) }
+    all
+  end
+
+  def filter_map
+    all = []
+    each do |x|
+      y = yield(x)
+      all << y if y
+    end
+    all
+  end
+
+  def partition
+    yes = []
+    no = []
+    each { |x| (yield(x) ? yes : no) << x }
+    [yes, no]
+  end
+
+  def each_with_index
+    i = -1
+    each { |x| yield x, i += 1 }
+    self
+  end
+
+  def each_with_object(object)
+    each { |x| yield x, object }
+    object
+  end
+
+  # reduce(0) { |sum, x| sum + x }, reduce(1, :*), reduce(:+) or reduce { |a, b| ... }
+  def reduce(start = nil, operator = nil, &block)
+    operator, start = start, nil if operator.nil? && block.nil?
+    block ||= operator
+    first = start.nil?
+    total = start
+    each do |x|
+      total = first ? x : block_call(block, total, x)
+      first = false
+    end
+    total
+  end
+
+  def inject(start = nil, operator = nil, &block) = reduce(start, operator, &block)
+
+  def sum(start = 0)
+    each { |x| start += block_given? ? yield(x) : x }
+    start
+  end
+
+  def count(*item)
+    n = 0
+    if block_given?
+      each { |x| n += 1 if yield(x) }
+    elsif item.empty?
+      each { |x| n += 1 }
+    else
+      each { |x| n += 1 if x == item[0] }
+    end
+    n
+  end
+
+  def find
+    each { |x| return x if yield(x) }
+    nil
+  end
+
+  def any?
+    each { |x| return true if block_given? ? yield(x) : x }
+    false
+  end
+
+  def all?
+    each { |x| return false unless block_given? ? yield(x) : x }
+    true
+  end
+
+  def none?
+    each { |x| return false if block_given? ? yield(x) : x }
+    true
+  end
+
+  def include?(item)
+    each { |x| return true if x == item }
+    false
+  end
+
+  def min
+    best = nil
+    each { |x| best = x if best.nil? || (x <=> best) < 0 }
+    best
+  end
+
+  def max
+    best = nil
+    each { |x| best = x if best.nil? || (x <=> best) > 0 }
+    best
+  end
+
+  def min_by
+    best = nil
+    least = nil
+    each do |x|
+      key = yield(x)
+      best, least = x, key if least.nil? || (key <=> least) < 0
+    end
+    best
+  end
+
+  def max_by
+    best = nil
+    most = nil
+    each do |x|
+      key = yield(x)
+      best, most = x, key if most.nil? || (key <=> most) > 0
+    end
+    best
+  end
+
+  def group_by
+    groups = {}
+    each { |x| (groups[yield(x)] ||= []) << x }
+    groups
+  end
+
+  def tally
+    counts = Hash.new(0)
+    each { |x| counts[x] += 1 }
+    counts
+  end
+
+  def to_h
+    hash = {}
+    each do |x|
+      x = yield(x) if block_given?
+      hash[x[0]] = x[1]
+    end
+    hash
+  end
+
+  def to_set = Set.new(self)
+
+  def uniq
+    seen = {}
+    each { |x| key = block_given? ? yield(x) : x; seen[key] = x unless seen.key?(key) }
+    seen.values
+  end
+
+  def take_while
+    all = []
+    each do |x|
+      return all unless yield(x)
+      all << x
+    end
+    all
+  end
+
+  def first(n = nil)
+    if n.nil?
+      each { |x| return x }
+      return nil
+    end
+    all = []
+    each do |x|
+      return all if all.size >= n
+      all << x
+    end
+    all
+  end
+
+  def each_slice(n)
+    slice = []
+    each do |x|
+      slice << x
+      if slice.size == n
+        yield slice
+        slice = []
+      end
+    end
+    yield slice unless slice.empty?
+    self
+  end
+
+  def each_cons(n)
+    window = []
+    each do |x|
+      window << x
+      window.shift if window.size > n
+      yield window.dup if window.size == n
+    end
+    self
+  end
+
+  def zip(other)
+    others = other.to_a
+    all = []
+    each_with_index { |x, i| all << [x, others[i]] }
+    all
+  end
+
+  # A stable merge sort.
+  def sort(&compare)
+    from = to_a.dup
+    size = from.size
+    width = 1
+    while width < size
+      into = []
+      start = 0
+      while start < size
+        i = start
+        middle = start + width
+        middle = size if middle > size
+        j = middle
+        stop = middle + width
+        stop = size if stop > size
+        while i < middle || j < stop
+          left = j >= stop
+          unless left || i >= middle
+            order = compare ? compare.call(from[i], from[j]) : from[i] <=> from[j]
+            left = order <= 0
+          end
+          if left
+            into << from[i]
+            i += 1
+          else
+            into << from[j]
+            j += 1
+          end
+        end
+        start = stop
+      end
+      from = into
+      width *= 2
+    end
+    from
+  end
+
+  def sort_by
+    map { |x| [yield(x), x] }.sort { |a, b| a[0] <=> b[0] }.map { |pair| pair[1] }
+  end
+
+  private
+
+  def block_call(block, a, b)
+    block.is_a?(Symbol) ? a.send(block, b) : block.call(a, b)
+  end
+end
+
+class Integer implements Comparable
+  primitive def -@
+  primitive def ~
+  primitive def **(other)
+  primitive def <<(other)
+  primitive def >>(other)
+  primitive def +(other)
+  primitive def -(other)
+  primitive def *(other)
+  primitive def /(other)
+  primitive def %(other)
+  primitive def &(other)
+  primitive def |(other)
+  primitive def ^(other)
+  primitive def <(other)
+  primitive def <=(other)
+  primitive def >(other)
+  primitive def >=(other)
+  primitive def <=>(other)
+  primitive def to_s(base = 10)
+  primitive def chr
+  def inspect = to_s
+  def to_i = self
+  def abs = self < 0 ? -self : self
+  def zero? = self == 0
+  def positive? = self > 0
+  def negative? = self < 0
+  def even? = self % 2 == 0
+  def odd? = self % 2 == 1
+  def succ = self + 1
+  def pred = self - 1
+  def divmod(other) = [self / other, self % other]
+  def digits = to_s.reverse.chars.map(&:to_i)
+
+  def gcd(other)
+    a = abs
+    b = other.abs
+    a, b = b, a % b while b > 0
+    a
+  end
+  def lcm(other) = self / gcd(other) * other
+
+  def times
+    i = 0
+    while i < self
+      yield i
+      i += 1
+    end
+    self
+  end
+
+  def upto(limit)
+    i = self
+    while i <= limit
+      yield i
+      i += 1
+    end
+    self
+  end
+
+  def downto(limit)
+    i = self
+    while i >= limit
+      yield i
+      i -= 1
+    end
+    self
+  end
+end
+
+class String implements Comparable
+  primitive def size
+  primitive def +(other)
+  primitive def *(count)
+  primitive def <=>(other)
+  primitive def [](start, length = nil)
+  primitive def split(separator = nil)
+  primitive def chars
+  primitive def strip
+  primitive def to_i
+  primitive def to_sym
+  primitive def index(text, from = 0)
+  primitive def ord
+  primitive def upcase
+  primitive def downcase
+  primitive def reverse
+  primitive def gsub(from, to)
+  primitive def digit?
+  def length = size
+  def to_s = self
+  def empty? = size == 0
+  def include?(text) = !index(text).nil?
+  def start_with?(text) = self[0, text.size] == text
+  def end_with?(text) = size >= text.size && self[size - text.size, text.size] == text
+  def count(letter) = chars.count(letter)
+  def capitalize = empty? ? self : self[0].upcase + self[1..].downcase
+  def rjust(width, pad = " ") = pad * (width - size).clamp(0, width) + self
+  def ljust(width, pad = " ") = self + pad * (width - size).clamp(0, width)
+  def inspect = "\"" + gsub("\\", "\\\\").gsub("\"", "\\\"").gsub("\n", "\\n").gsub("\t", "\\t") + "\""
+
+  def lines
+    all = split("\n")
+    all.map { |line| line.end_with?("\r") ? line[0, line.size - 1] : line }
+  end
+
+  def each_char(&block) : Void
+    chars.each(&block)
+  end
+end
+
+class Array implements Enumerable, Comparable
+  # Array.new, Array.new(3), Array.new(3, 0), Array.new(3) { |i| i * i }
+  def self.new(size = 0, value = nil)
+    array = []
+    return array.grow(size, value) unless block_given?
+    size.times { |i| array << yield(i) }
+    array
+  end
+
+  primitive def size
+  primitive def [](start, length = nil)
+  primitive def []=(index, value)
+  primitive def <<(value)
+  primitive def pop
+  primitive def shift
+  primitive def unshift(value)
+  primitive def insert(index, value)
+  primitive def delete_at(index)
+  primitive def +(other)
+  primitive def reverse
+  primitive def dup
+  primitive def grow(size, value)
+  private primitive def join_strings(separator)
+  private primitive def native_eq(other)
+  private primitive def native_hash
+
+  def each
+    i = 0
+    while i < size
+      yield self[i]
+      i += 1
+    end
+    self
+  end
+
+  def reverse_each
+    i = size - 1
+    while i >= 0
+      yield self[i]
+      i -= 1
+    end
+    self
+  end
+
+  def each_index
+    size.times { |i| yield i }
+    self
+  end
+
+  def ==(other)
+    equal = native_eq(other)
+    return equal unless equal.nil?
+    return false unless size == other.size
+    each_with_index { |x, i| return false unless x == other[i] }
+    true
+  end
+
+  def hash
+    native = native_hash
+    return native unless native.nil?
+    reduce(17) { |h, x| (h * 31 + x.hash) & 0xffffffff }
+  end
+
+  def <=>(other)
+    each_with_index do |x, i|
+      return 1 if i >= other.size
+      order = x <=> other[i]
+      return order unless order == 0
+    end
+    size <=> other.size
+  end
+
+  def -(other)
+    gone = other.to_set
+    reject { |x| gone.include?(x) }
+  end
+  def &(other)
+    kept = other.to_set
+    uniq.select { |x| kept.include?(x) }
+  end
+  def *(count)
+    all = []
+    count.times { all.concat(self) }
+    all
+  end
+
+  def length = size
+  def empty? = size == 0
+  def to_a = self
+  def last(n = nil) = n.nil? ? self[-1] : self[(size - n).clamp(0, size)..]
+  def push(value) = self << value
+  def drop(n) = self[n.clamp(0, size)..]
+  def take(n) = self[0, n]
+  def compact = reject(&:nil?)
+  def join(separator = "") = map(&:to_s).join_all(separator)
+  def join_all(separator) = join_strings(separator)
+  def to_s = inspect
+  def inspect = "[" + map(&:inspect).join(", ") + "]"
+
+  def concat(other)
+    other.each { |x| self << x }
+    self
+  end
+
+  def index(item = nil)
+    each_with_index { |x, i| return i if block_given? ? yield(x) : x == item }
+    nil
+  end
+
+  def delete(item)
+    i = index(item)
+    i.nil? ? nil : delete_at(i)
+  end
+
+  def flatten
+    flat_map { |x| x.is_a?(Array) ? x.flatten : [x] }
+  end
+
+  def transpose
+    return [] if empty?
+    (0...self[0].size).map { |i| map { |row| row[i] } }
+  end
+
+  def combination(n)
+    return [[]] if n == 0
+    all = []
+    each_with_index do |x, i|
+      drop(i + 1).combination(n - 1).each { |rest| all << [x] + rest }
+    end
+    all
+  end
+
+  def permutations
+    return [[]] if empty?
+    all = []
+    each_with_index do |x, i|
+      (take(i) + drop(i + 1)).permutations.each { |rest| all << [x] + rest }
+    end
+    all
+  end
+end
+
+class Range implements Enumerable
+  attr_reader :first_value, :last_value, :exclusive
+  def initialize(@first_value, @last_value, @exclusive)
+  end
+
+  def each
+    i = @first_value
+    if @last_value.nil?
+      while true
+        yield i
+        i += 1
+      end
+    end
+    stop = @exclusive ? @last_value - 1 : @last_value
+    while i <= stop
+      yield i
+      i += 1
+    end
+    self
+  end
+
+  def step(by)
+    all = []
+    i = @first_value
+    stop = @exclusive ? @last_value - 1 : @last_value
+    while i <= stop
+      all << i
+      i += by
+    end
+    all
+  end
+
+  def size = (@last_value - @first_value + (@exclusive ? 0 : 1)).clamp(0, 1 << 60)
+  def last = @exclusive ? @last_value - 1 : @last_value
+  def include?(x) = x >= @first_value && (@last_value.nil? || (@exclusive ? x < @last_value : x <= @last_value))
+  def ===(x) = x.is_a?(@first_value.class) && include?(x)
+  def ==(other) = other.is_a?(Range) && [@first_value, @last_value, @exclusive] == [other.first_value, other.last_value, other.exclusive]
+  def hash = [@first_value, @last_value, @exclusive].hash
+  def to_s = "#{@first_value}#{@exclusive ? "..." : ".."}#{@last_value}"
+  def inspect = to_s
+end
+
+class Hash implements Enumerable
+  # Hash.new, or Hash.new(0): the value for keys that aren't there.
+  def self.new(default = nil)
+    hash = {}
+    hash.default = default
+    hash
+  end
+
+  primitive def size
+  primitive def default
+  primitive def default=(value)
+  private primitive def find_entry(key)
+  private primitive def probe(hash, after)
+  private primitive def key_at(entry)
+  private primitive def value_at(entry)
+  private primitive def put_at(entry, value)
+  private primitive def add_entry(key, value, hash)
+  private primitive def delete_entry(entry)
+  private primitive def entries_used(from)
+
+  def [](key)
+    i = entry_for(key)
+    i < 0 ? default : value_at(i)
+  end
+
+  def []=(key, value)
+    i = entry_for(key)
+    i < 0 ? add_entry(key, value, key.hash & 0xffffffff) : put_at(i, value)
+  end
+
+  def each
+    i = entries_used(0)
+    while i >= 0
+      yield [key_at(i), value_at(i)]
+      i = entries_used(i + 1)
+    end
+    self
+  end
+
+  def fetch(key, default = nil)
+    i = entry_for(key)
+    return value_at(i) if i >= 0
+    return yield(key) if block_given?
+    raise KeyError, "key not found: #{key.inspect}" if default.nil?
+    default
+  end
+
+  def delete(key)
+    i = entry_for(key)
+    i < 0 ? nil : delete_entry(i)
+  end
+
+  def length = size
+  def empty? = size == 0
+  def key?(key) = entry_for(key) >= 0
+  def include?(key) = key?(key)
+  def keys = map { |k, v| k }
+  def values = map { |k, v| v }
+  def each_key = keys.each { |k| yield k }
+  def each_value = values.each { |v| yield v }
+  def map_values = to_h { |k, v| [k, yield(v)] }
+  def merge(other) = to_h.tap { |all| other.each { |k, v| all[k] = v } }
+  def ==(other) = other.is_a?(Hash) && size == other.size && all? { |k, v| other.key?(k) && other[k] == v }
+  def hash = reduce(size) { |h, pair| h ^ pair.hash }
+  def to_s = inspect
+  def inspect = "{" + map { |k, v| "#{k.inspect} => #{v.inspect}" }.join(", ") + "}"
+
+  private
+
+  # Keys with their own == are compared here; the rest in C.
+  def entry_for(key)
+    i = find_entry(key)
+    return i unless i.nil?
+    hash = key.hash & 0xffffffff
+    i = probe(hash, -1)
+    i = probe(hash, i) until i < 0 || key_at(i) == key
+    i
+  end
+end
+
+class Set implements Enumerable
+  def initialize(items = [])
+    items.each { |x| add(x) }
+  end
+  @members : Hash = {}
+
+  def add(item)
+    @members[item] = true
+    self
+  end
+  def add?(item)
+    return false if @members.key?(item)
+    @members[item] = true
+  end
+  def <<(item) = add(item)
+  def delete(item)
+    @members.delete(item)
+    self
+  end
+  def include?(item) = @members.key?(item)
+  def ===(item) = include?(item)
+  def size = @members.size
+  def empty? = @members.empty?
+  def to_a = @members.keys
+  def each
+    @members.each { |item, _| yield item }
+    self
+  end
+  def |(other) = Set.new(to_a + other.to_a)
+  def &(other) = Set.new(select { |x| other.include?(x) })
+  def -(other) = Set.new(reject { |x| other.include?(x) })
+  def subset?(other) = all? { |x| other.include?(x) }
+  def ==(other) = other.is_a?(Set) && size == other.size && subset?(other)
+  def hash = reduce(size) { |h, x| h ^ x.hash }
+  def to_s = inspect
+  def inspect = "#<Set: {" + map(&:inspect).join(", ") + "}>"
+end
+
+class Exception
+  attr_reader :message
+  def initialize(@message = nil)
+    @message = self.class.name if @message.nil?
+  end
+  def to_s = message
+end
+class StandardError < Exception
+end
+class RuntimeError < StandardError
+end
+class ArgumentError < StandardError
+end
+class TypeError < StandardError
+end
+class NameError < StandardError
+end
+class NoMethodError < NameError
+end
+class NotImplementedError < StandardError
+end
+class IndexError < StandardError
+end
+class KeyError < IndexError
+end
+class RangeError < StandardError
+end
+class ZeroDivisionError < StandardError
+end
+class LocalJumpError < StandardError
+end
+class SystemStackError < StandardError
+end
+
+class STDIN
+  primitive def self.read
+  def self.lines = read.lines
+end
+
+# The running program's classes, drawn.
+class ClassDiagram
+  primitive def self.text
+  primitive def self.svg
+end

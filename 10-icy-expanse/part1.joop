@@ -1,0 +1,222 @@
+# Day 10: Icy Expanse, part 1.
+#
+# Each region of the lake is a maze with robots and shelters in it. Get every
+# robot into a shelter of its own in the fewest instructions, and multiply the
+# regions' totals together.
+#
+# Robots can't share a tile, but they never have to go around each other: if
+# a robot is parked in the way, the two can swap shelters for free. So a
+# region's total is the cheapest way to pair robots with shelters, counting
+# only walking distance.
+
+# ---- the lake ----
+
+# One square of the map. Each kind of tile is a subclass, and Tile.from is the
+# only way to make one.
+abstract class Tile
+  attr_reader :neighbors
+  @neighbors : Array(Tile) = []
+
+  def self.from(glyph : String) : Tile
+    case glyph
+    when Crystal::GLYPH then Crystal.new
+    when Shelter::GLYPH then Shelter.new
+    when Path::GLYPH, Robot::GLYPH then Path.new
+    else raise UnknownGlyphError.new(glyph)
+    end
+  end
+
+  final def connect(other : Tile) : Void
+    return unless walkable? && other.walkable?
+    @neighbors << other
+    other.neighbors << self
+  end
+
+  # Tiles are asked to register themselves, so nobody has to ask what they are.
+  def register(region : Region) : Void
+  end
+
+  abstract def walkable? : Boolean
+
+  private def initialize
+  end
+end
+
+final class Crystal < Tile
+  GLYPH = "#"
+  def walkable? : Boolean = false
+end
+
+abstract class Floor < Tile
+  final def walkable? : Boolean = true
+end
+
+final class Path < Floor
+  GLYPH = "."
+end
+
+final class Shelter < Floor
+  GLYPH = "S"
+  def register(region : Region) : Void = region.add_shelter(self)
+end
+
+final class Robot
+  GLYPH = "@"
+  attr_reader :tile
+
+  def initialize(@tile : Tile)
+  end
+end
+
+# The part of the lake worked by one group of robots.
+class Region
+  attr_reader :robots, :shelters
+  @robots : Array(Robot) = []
+  @shelters : Array(Shelter) = []
+
+  def self.parse_all(map : String) : Array(Region)
+    map.strip.split("\n\n").map { |drawing| new(drawing.lines) }
+  end
+
+  def add_shelter(shelter : Shelter) : Void
+    @shelters << shelter
+  end
+
+  private
+
+  def initialize(drawing : Array(String))
+    above = []
+    drawing.each { |line| above = lay_row(line, above) }
+  end
+
+  # Make a row of tiles, joined to each other and to the row above.
+  def lay_row(line : String, above : Array(Tile)) : Array(Tile)
+    row = []
+    line.each_char do |glyph|
+      tile = Tile.from(glyph)
+      tile.connect(row.last) unless row.empty?
+      tile.connect(above[row.size]) if row.size < above.size
+      tile.register(self)
+      @robots << Robot.new(tile) if glyph == Robot::GLYPH
+      row << tile
+    end
+    row
+  end
+end
+
+# ---- finding the way ----
+
+# How far every reachable tile is from a starting tile.
+abstract class Navigator
+  abstract def survey(start : Tile) : Hash(Tile, Integer)
+end
+
+class BreadthFirstNavigator < Navigator
+  def survey(start : Tile) : Hash(Tile, Integer)
+    distances = {start => 0}
+    queue = [start]
+    until queue.empty?
+      tile = queue.shift
+      tile.neighbors.each do |neighbor|
+        next if distances.key?(neighbor)
+        distances[neighbor] = distances[tile] + 1
+        queue << neighbor
+      end
+    end
+    distances
+  end
+end
+
+# ---- giving the instructions ----
+
+# Decides who goes where. Subclasses say how; this class checks that it worked.
+abstract class Dispatcher
+  def initialize(@navigator : Navigator)
+  end
+
+  final def fewest_instructions(region : Region) : Integer
+    plan(region) || raise(StrandedRobotError.new(region))
+  end
+
+  # The fewest instructions, or nil if some robot can't be sheltered.
+  protected abstract def plan(region : Region) : Integer?
+end
+
+# Tries every pairing, remembering the best way to finish from each set of
+# taken shelters.
+class PairingDispatcher < Dispatcher
+  protected def plan(region : Region) : Integer?
+    options = region.robots.map { |robot| costs(robot, region.shelters) }
+    finish(options, 0, 0, {})
+  end
+
+  private
+
+  # [shelter number, distance] for each shelter the robot can walk to.
+  def costs(robot : Robot, shelters : Array(Shelter)) : Array
+    distances = @navigator.survey(robot.tile)
+    reachable = []
+    shelters.each_with_index do |shelter, i|
+      reachable << [i, distances[shelter]] if distances.key?(shelter)
+    end
+    reachable
+  end
+
+  # The cheapest way to place the robots from number `robot` on, when the
+  # shelters in the bit set `taken` are full.
+  def finish(options : Array, robot : Integer, taken : Integer, memo : Hash) : Integer?
+    return 0 if robot == options.size
+    state = [robot, taken]
+    return memo[state] if memo.key?(state)
+
+    totals = options[robot].filter_map do |shelter, distance|
+      bit = 1 << shelter
+      next if taken & bit != 0
+      rest = finish(options, robot + 1, taken | bit, memo)
+      rest && rest + distance
+    end
+    memo[state] = totals.min
+  end
+end
+
+# ---- the answer ----
+
+abstract class Report
+  def initialize(@regions : Array(Region))
+  end
+
+  final def answer : Integer = @regions.map { |region| measure(region) }.reduce(1, :*)
+
+  protected abstract def measure(region : Region) : Integer
+end
+
+class HarvestReport < Report
+  def initialize(regions : Array(Region), @dispatcher : Dispatcher)
+    super(regions)
+  end
+
+  protected def measure(region : Region) : Integer = @dispatcher.fewest_instructions(region)
+end
+
+# ---- what can go wrong ----
+
+abstract class LakeError < StandardError
+end
+
+class UnknownGlyphError < LakeError
+  def initialize(glyph : String)
+    super("there's no tile that looks like #{glyph.inspect}")
+  end
+end
+
+class StrandedRobotError < LakeError
+  def initialize(region : Region)
+    super("#{region.robots.size} robots can't all reach one of #{region.shelters.size} shelters")
+  end
+end
+
+if __FILE__ == $0
+  regions = Region.parse_all(STDIN.read)
+  dispatcher = PairingDispatcher.new(BreadthFirstNavigator.new)
+  puts HarvestReport.new(regions, dispatcher).answer
+end
