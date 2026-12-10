@@ -1,0 +1,319 @@
+# Day 10: Icy Expanse, part 2.
+#
+# Now every instruction goes to all of a region's robots at once, and each one
+# follows it if it can. Find the fewest instructions that leave them all in
+# shelters.
+#
+# Each robot is a state machine: its states are tiles, instructions move it
+# between them, and it's settled when it's in a shelter. Robots in separate
+# mazes only have the instructions in common, so this asks for the shortest
+# list of instructions that settles every machine at once.
+#
+# That's an A* search over the machines' combined states. Settling all of them
+# takes at least as long as settling any two, and two at a time is few enough
+# states to work out exactly beforehand, so that's the estimate.
+
+require_relative "part1"
+
+# ---- things that follow instructions ----
+
+# A state machine fed with Directions. States are numbered, and the start is 0.
+# Subclasses say what a situation is and how it changes; this class finds all
+# the situations there can be.
+abstract class Machine
+  attr_reader :size
+  @size : Integer = 0
+  @moves : Array(Array(Integer)) = []     # the next state: @moves[state][direction number]
+  @settled : Array(Boolean) = []
+
+  def initialize
+    survey(start)
+  end
+
+  final def moves(state : Integer) : Array(Integer) = @moves[state]
+  final def settled?(state : Integer) : Boolean = @settled[state]
+
+  # The fewest instructions that settle the machine from each state, or nil
+  # where nothing will.
+  final def remaining : Array(Integer?)
+    sources = arrivals
+    remaining = Array.new(@size)
+    queue = (0...@size).select { |state| settled?(state) }
+    queue.each { |state| remaining[state] = 0 }
+    until queue.empty?
+      state = queue.shift
+      sources[state].each do |source|
+        next if remaining[source]
+        remaining[source] = remaining[state] + 1
+        queue << source
+      end
+    end
+    remaining
+  end
+
+  protected
+
+  abstract def start
+  abstract def follow(situation, direction : Direction, number : Integer)
+  abstract def safe?(situation) : Boolean
+
+  # Told about each new state, for subclasses that want to keep track.
+  def discovered(situation, state : Integer) : Void
+  end
+
+  private
+
+  def survey(start) : Void
+    numbers = {start => 0}
+    queue = [start]
+    until queue.empty?
+      situation = queue.shift
+      discovered(situation, @size)
+      @size += 1
+      @settled << safe?(situation)
+      row = []
+      Direction::ALL.each_with_index do |direction, i|
+        after = follow(situation, direction, i)
+        unless numbers.key?(after)
+          numbers[after] = numbers.size
+          queue << after
+        end
+        row << numbers[after]
+      end
+      @moves << row
+    end
+  end
+
+  # The states that lead to each state.
+  def arrivals : Array(Array(Integer))
+    sources = Array.new(@size) { [] }
+    @moves.each_with_index do |row, state|
+      row.each { |after| sources[after] << state }
+    end
+    sources
+  end
+end
+
+# The robots in one maze: nearly always a single robot. A situation is the
+# list of tiles they're on.
+class Crew < Machine
+  def initialize(@robots : Array(Robot), @shelters : Array(Shelter))
+    super()
+  end
+
+  # Put robots that can reach each other in the same crew.
+  def self.muster(region : Region, navigator : Navigator) : Array(Crew)
+    waiting = region.robots
+    crews = []
+    until waiting.empty?
+      maze = navigator.survey(waiting.first.tile)
+      together, waiting = waiting.partition { |robot| maze.key?(robot.tile) }
+      crews << new(together, region.shelters.select { |shelter| maze.key?(shelter) })
+    end
+    crews
+  end
+
+  protected
+
+  def start = @robots.map(&:tile)
+  def safe?(tiles) : Boolean = tiles.all? { |tile| @shelters.include?(tile) }
+
+  def follow(tiles, direction : Direction, number : Integer)
+    tiles.map { |tile| free?(tile, tiles, direction) ? tile.toward(direction) : tile }
+  end
+
+  private
+
+  # A robot is held up by another one only if that one can't move either.
+  def free?(tile : Tile, tiles : Array(Tile), direction : Direction) : Boolean
+    ahead = tile.toward(direction)
+    return false if ahead == tile
+    !tiles.include?(ahead) || free?(ahead, tiles, direction)
+  end
+end
+
+# Two machines following the same instructions. A situation is a state of each.
+class Pair < Machine
+  @states : Array(Integer?) = []
+
+  def initialize(@left : Machine, @right : Machine)
+    @states = Array.new(@left.size * @right.size)
+    super()
+  end
+
+  # What `remaining` says, looked up by both machines' states:
+  # forecast[left * right.size + right].
+  def forecast : Array(Integer?)
+    remaining = self.remaining
+    @states.map { |state| state && remaining[state] }
+  end
+
+  protected
+
+  def start = [0, 0]
+  def safe?(states) : Boolean = @left.settled?(states[0]) && @right.settled?(states[1])
+
+  def follow(states, direction : Direction, number : Integer)
+    [@left.moves(states[0])[number], @right.moves(states[1])[number]]
+  end
+
+  def discovered(states, state : Integer) : Void
+    @states[states[0] * @right.size + states[1]] = state
+  end
+end
+
+# ---- estimating ----
+
+# A lower bound on the instructions still needed, given every machine's state.
+abstract class Estimate
+  # nil means it can't be done from here.
+  abstract def for(states : Array(Integer)) : Integer?
+
+  # The best estimate there is for this many machines.
+  def self.covering(machines : Array(Machine)) : Estimate
+    machines.size == 1 ? SoloEstimate.new(machines.first) : PairEstimate.new(machines)
+  end
+end
+
+class SoloEstimate < Estimate
+  def initialize(machine : Machine)
+    @remaining = machine.remaining
+  end
+  @remaining : Array(Integer?)
+
+  def for(states : Array(Integer)) : Integer? = @remaining[states[0]]
+end
+
+# The slowest pair of machines.
+class PairEstimate < Estimate
+  @forecasts : Array = []       # [left machine, right machine, right's size, forecast]
+
+  def initialize(machines : Array(Machine))
+    (0...machines.size).to_a.combination(2).each do |pair|
+      i, j = pair
+      @forecasts << [i, j, machines[j].size, Pair.new(machines[i], machines[j]).forecast]
+    end
+  end
+
+  def for(states : Array(Integer)) : Integer?
+    most = 0
+    @forecasts.each do |i, j, width, forecast|
+      needed = forecast[states[i] * width + states[j]]
+      return nil if needed.nil?
+      most = needed if needed > most
+    end
+    most
+  end
+end
+
+# ---- searching ----
+
+# A queue of items with small whole-number priorities, lowest first.
+class BucketQueue
+  attr_reader :lowest               # the lowest priority, when it isn't empty
+  @buckets : Array(Array) = []
+  @lowest : Integer = 0
+
+  def add(priority : Integer, item) : Void
+    @buckets << [] while @buckets.size <= priority
+    @buckets[priority] << item
+    @lowest = priority if priority < @lowest
+  end
+
+  def empty? : Boolean
+    @lowest += 1 while @lowest < @buckets.size && @buckets[@lowest].empty?
+    @lowest == @buckets.size
+  end
+
+  def take = empty? ? nil : @buckets[@lowest].pop
+end
+
+# A set of whole numbers, 60 to the Integer. Good when there are millions.
+class BitSet
+  WIDTH = 60
+  @words : Hash = Hash.new(0)
+
+  def include?(n : Integer) : Boolean = @words[n / WIDTH] >> n % WIDTH & 1 == 1
+
+  def add(n : Integer) : Void
+    @words[n / WIDTH] |= 1 << n % WIDTH
+  end
+end
+
+# A* over the combined states of several machines, each packed into one Integer.
+class BroadcastSearch
+  def initialize(@machines : Array(Machine), @estimate : Estimate)
+  end
+
+  # The fewest instructions that settle every machine at once, or nil.
+  #
+  # A state's priority is the instructions taken to reach it plus the estimate
+  # of what's left, so the instructions taken don't need to be stored.
+  def shortest : Integer?
+    done = BitSet.new
+    queue = BucketQueue.new
+    first = @estimate.for(unpack(0))
+    queue.add(first, 0) if first
+    until queue.empty?
+      priority = queue.lowest
+      packed = queue.take
+      next if done.include?(packed)
+      done.add(packed)
+      states = unpack(packed)
+      return priority if settled?(states)
+
+      taken = priority - @estimate.for(states) + 1
+      each_move(states) do |after|
+        code = pack(after)
+        next if done.include?(code)
+        more = @estimate.for(after)
+        queue.add(taken + more, code) if more
+      end
+    end
+    nil
+  end
+
+  private
+
+  def settled?(states : Array(Integer)) : Boolean
+    states.each_with_index { |state, i| return false unless @machines[i].settled?(state) }
+    true
+  end
+
+  def each_move(states : Array(Integer)) : Void
+    rows = []
+    states.each_with_index { |state, i| rows << @machines[i].moves(state) }
+    Direction::ALL.size.times { |direction| yield rows.map { |row| row[direction] } }
+  end
+
+  def pack(states : Array(Integer)) : Integer
+    code = 0
+    states.each_with_index { |state, i| code = code * @machines[i].size + state }
+    code
+  end
+
+  def unpack(code : Integer) : Array(Integer)
+    states = []
+    @machines.reverse_each do |machine|
+      states << code % machine.size
+      code /= machine.size
+    end
+    states.reverse
+  end
+end
+
+# ---- giving the instructions ----
+
+class BroadcastDispatcher < Dispatcher
+  protected def plan(region : Region) : Integer?
+    crews = Crew.muster(region, @navigator)
+    return 0 if crews.empty?
+    BroadcastSearch.new(crews, Estimate.covering(crews)).shortest
+  end
+end
+
+if __FILE__ == $0
+  regions = Region.parse_all(STDIN.read)
+  dispatcher = BroadcastDispatcher.new(BreadthFirstNavigator.new)
+  puts HarvestReport.new(regions, dispatcher).answer
+end

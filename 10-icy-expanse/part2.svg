@@ -1,0 +1,602 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1736" height="3628" viewBox="0 0 1736 3628" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13">
+<rect width="100%" height="100%" fill="#fff"/>
+<g fill="none" stroke="#903" stroke-width="1.2">
+<path d="M1104 173 L1104 241"/>
+<path d="M1632 54 L1632 241"/>
+<path d="M1280 173 L1280 241"/>
+<path d="M1280 241 L1280 377"/>
+<path d="M1632 292 L1632 445"/>
+<path d="M1632 445 L1632 615"/>
+<path d="M1632 292 L1632 394"/>
+<path d="M1632 394 L1560 394"/>
+<path d="M1560 394 L1560 445"/>
+<path d="M1560 445 L1560 615"/>
+<path d="M1280 377 L1280 445"/>
+<path d="M1280 445 L1280 615"/>
+<path d="M1072 360 L1072 445"/>
+<path d="M888 598 L888 632"/>
+<path d="M888 632 L544 632"/>
+<path d="M544 632 L544 717"/>
+<path d="M1632 615 L1632 632"/>
+<path d="M1632 632 L1680 632"/>
+<path d="M1680 632 L1680 717"/>
+<path d="M1680 717 L1680 836"/>
+<path d="M1560 615 L1560 717"/>
+<path d="M888 598 L888 717"/>
+<path d="M1064 598 L1064 632"/>
+<path d="M1064 632 L1288 632"/>
+<path d="M1288 632 L1288 717"/>
+<path d="M1288 717 L1288 836"/>
+<path d="M1280 615 L1280 649"/>
+<path d="M1280 649 L1344 649"/>
+<path d="M1344 649 L1344 717"/>
+<path d="M1344 717 L1344 836"/>
+<path d="M976 598 L976 649" stroke-dasharray="6 4"/>
+<path d="M976 649 L1240 649" stroke-dasharray="6 4"/>
+<path d="M1240 649 L1240 717" stroke-dasharray="6 4"/>
+<path d="M1240 717 L1240 836" stroke-dasharray="6 4"/>
+<path d="M1152 598 L1152 666" stroke-dasharray="6 4"/>
+<path d="M1152 666 L1464 666" stroke-dasharray="6 4"/>
+<path d="M1464 666 L1464 717" stroke-dasharray="6 4"/>
+<path d="M1680 836 L1680 921"/>
+<path d="M1680 921 L1680 1142"/>
+<path d="M1288 836 L1288 921"/>
+<path d="M1288 921 L1288 1142"/>
+<path d="M1344 836 L1344 921"/>
+<path d="M1344 921 L1344 1142"/>
+<path d="M1240 836 L1240 921" stroke-dasharray="6 4"/>
+<path d="M1240 921 L1240 1142" stroke-dasharray="6 4"/>
+<path d="M616 819 L616 853" stroke-dasharray="6 4"/>
+<path d="M616 853 L64 853" stroke-dasharray="6 4"/>
+<path d="M64 853 L64 921" stroke-dasharray="6 4"/>
+<path d="M64 921 L64 1142" stroke-dasharray="6 4"/>
+<path d="M464 819 L464 870" stroke-dasharray="6 4"/>
+<path d="M464 870 L24 870" stroke-dasharray="6 4"/>
+<path d="M24 870 L24 921" stroke-dasharray="6 4"/>
+<path d="M24 921 L24 1142" stroke-dasharray="6 4"/>
+<path d="M1512 785 L1512 853" stroke-dasharray="6 4"/>
+<path d="M1512 853 L1624 853" stroke-dasharray="6 4"/>
+<path d="M1624 853 L1624 921" stroke-dasharray="6 4"/>
+<path d="M1624 921 L1624 1142" stroke-dasharray="6 4"/>
+<path d="M1024 785 L1024 921" stroke-dasharray="6 4"/>
+<path d="M1024 921 L1024 1142" stroke-dasharray="6 4"/>
+<path d="M856 785 L856 870" stroke-dasharray="6 4"/>
+<path d="M856 870 L568 870" stroke-dasharray="6 4"/>
+<path d="M568 870 L568 921" stroke-dasharray="6 4"/>
+<path d="M944 785 L944 921" stroke-dasharray="6 4"/>
+<path d="M944 921 L944 1142" stroke-dasharray="6 4"/>
+<path d="M1680 1142 L1680 1261"/>
+<path d="M1680 1261 L1680 1431"/>
+<path d="M1288 1142 L1288 1159"/>
+<path d="M1288 1159 L1512 1159"/>
+<path d="M1512 1159 L1512 1261"/>
+<path d="M1512 1261 L1512 1431"/>
+<path d="M1344 1142 L1344 1176"/>
+<path d="M1344 1176 L1552 1176"/>
+<path d="M1552 1176 L1552 1261"/>
+<path d="M1552 1261 L1552 1431"/>
+<path d="M568 1125 L568 1159"/>
+<path d="M568 1159 L456 1159"/>
+<path d="M456 1159 L456 1261"/>
+<path d="M456 1261 L456 1431"/>
+<path d="M712 1125 L712 1159"/>
+<path d="M712 1159 L928 1159"/>
+<path d="M928 1159 L928 1261"/>
+<path d="M1240 1142 L1240 1193" stroke-dasharray="6 4"/>
+<path d="M1240 1193 L1472 1193" stroke-dasharray="6 4"/>
+<path d="M1472 1193 L1472 1261" stroke-dasharray="6 4"/>
+<path d="M1472 1261 L1472 1431" stroke-dasharray="6 4"/>
+<path d="M64 1142 L64 1261" stroke-dasharray="6 4"/>
+<path d="M64 1261 L64 1431" stroke-dasharray="6 4"/>
+<path d="M24 1142 L24 1261" stroke-dasharray="6 4"/>
+<path d="M24 1261 L24 1431" stroke-dasharray="6 4"/>
+<path d="M1624 1142 L1624 1261" stroke-dasharray="6 4"/>
+<path d="M1624 1261 L1624 1431" stroke-dasharray="6 4"/>
+<path d="M640 1125 L640 1261" stroke-dasharray="6 4"/>
+<path d="M424 1125 L424 1159" stroke-dasharray="6 4"/>
+<path d="M424 1159 L240 1159" stroke-dasharray="6 4"/>
+<path d="M240 1159 L240 1261" stroke-dasharray="6 4"/>
+<path d="M496 1125 L496 1176" stroke-dasharray="6 4"/>
+<path d="M496 1176 L416 1176" stroke-dasharray="6 4"/>
+<path d="M416 1176 L416 1261" stroke-dasharray="6 4"/>
+<path d="M416 1261 L416 1431" stroke-dasharray="6 4"/>
+<path d="M1024 1142 L1024 1210" stroke-dasharray="6 4"/>
+<path d="M1024 1210 L1432 1210" stroke-dasharray="6 4"/>
+<path d="M1432 1210 L1432 1261" stroke-dasharray="6 4"/>
+<path d="M1432 1261 L1432 1431" stroke-dasharray="6 4"/>
+<path d="M944 1142 L944 1159" stroke-dasharray="6 4"/>
+<path d="M944 1159 L1128 1159" stroke-dasharray="6 4"/>
+<path d="M1128 1159 L1128 1261" stroke-dasharray="6 4"/>
+<path d="M1680 1431 L1680 1516"/>
+<path d="M1680 1516 L1680 1839"/>
+<path d="M1104 1363 L1104 1448"/>
+<path d="M1104 1448 L1216 1448"/>
+<path d="M1216 1448 L1216 1516"/>
+<path d="M1104 1448 L824 1448"/>
+<path d="M824 1448 L824 1516"/>
+<path d="M1512 1431 L1512 1516"/>
+<path d="M1512 1516 L1512 1839"/>
+<path d="M1552 1431 L1552 1516"/>
+<path d="M1552 1516 L1552 1839"/>
+<path d="M456 1431 L456 1448"/>
+<path d="M456 1448 L336 1448"/>
+<path d="M336 1448 L336 1516"/>
+<path d="M1472 1431 L1472 1516" stroke-dasharray="6 4"/>
+<path d="M1472 1516 L1472 1839" stroke-dasharray="6 4"/>
+<path d="M64 1431 L64 1516" stroke-dasharray="6 4"/>
+<path d="M64 1516 L64 1839" stroke-dasharray="6 4"/>
+<path d="M24 1431 L24 1516" stroke-dasharray="6 4"/>
+<path d="M24 1516 L24 1839" stroke-dasharray="6 4"/>
+<path d="M1624 1431 L1624 1516" stroke-dasharray="6 4"/>
+<path d="M1624 1516 L1624 1839" stroke-dasharray="6 4"/>
+<path d="M952 1363 L952 1465" stroke-dasharray="6 4"/>
+<path d="M952 1465 L528 1465" stroke-dasharray="6 4"/>
+<path d="M528 1465 L528 1516" stroke-dasharray="6 4"/>
+<path d="M416 1431 L416 1465" stroke-dasharray="6 4"/>
+<path d="M416 1465 L216 1465" stroke-dasharray="6 4"/>
+<path d="M216 1465 L216 1516" stroke-dasharray="6 4"/>
+<path d="M216 1516 L216 1839" stroke-dasharray="6 4"/>
+<path d="M1432 1431 L1432 1516" stroke-dasharray="6 4"/>
+<path d="M1432 1516 L1432 1839" stroke-dasharray="6 4"/>
+<path d="M1680 1839 L1680 1856"/>
+<path d="M1680 1856 L1712 1856"/>
+<path d="M1712 1856 L1712 1941"/>
+<path d="M1712 1941 L1712 2179"/>
+<path d="M568 1822 L568 1856"/>
+<path d="M568 1856 L904 1856"/>
+<path d="M904 1856 L904 1941"/>
+<path d="M568 1856 L416 1856"/>
+<path d="M416 1856 L416 1941"/>
+<path d="M1512 1839 L1512 1941"/>
+<path d="M1512 1941 L1512 2179"/>
+<path d="M1552 1839 L1552 1941"/>
+<path d="M1552 1941 L1552 2179"/>
+<path d="M360 1822 L360 1873"/>
+<path d="M360 1873 L504 1873"/>
+<path d="M504 1873 L504 1941"/>
+<path d="M456 1822 L456 1890"/>
+<path d="M456 1890 L584 1890"/>
+<path d="M584 1890 L584 1941"/>
+<path d="M1472 1839 L1472 1941" stroke-dasharray="6 4"/>
+<path d="M1472 1941 L1472 2179" stroke-dasharray="6 4"/>
+<path d="M64 1839 L64 1941" stroke-dasharray="6 4"/>
+<path d="M64 1941 L64 2179" stroke-dasharray="6 4"/>
+<path d="M24 1839 L24 1941" stroke-dasharray="6 4"/>
+<path d="M24 1941 L24 2179" stroke-dasharray="6 4"/>
+<path d="M1624 1839 L1624 1941" stroke-dasharray="6 4"/>
+<path d="M1624 1941 L1624 2179" stroke-dasharray="6 4"/>
+<path d="M304 1822 L304 1941" stroke-dasharray="6 4"/>
+<path d="M304 1941 L304 2179" stroke-dasharray="6 4"/>
+<path d="M824 1635 L824 1873" stroke-dasharray="6 4"/>
+<path d="M824 1873 L672 1873" stroke-dasharray="6 4"/>
+<path d="M672 1873 L672 1941" stroke-dasharray="6 4"/>
+<path d="M216 1839 L216 1941" stroke-dasharray="6 4"/>
+<path d="M216 1941 L216 2179" stroke-dasharray="6 4"/>
+<path d="M1432 1839 L1432 1856" stroke-dasharray="6 4"/>
+<path d="M1432 1856 L1048 1856" stroke-dasharray="6 4"/>
+<path d="M1048 1856 L1048 1941" stroke-dasharray="6 4"/>
+<path d="M1712 2179 L1712 2281"/>
+<path d="M1712 2281 L1712 2468"/>
+<path d="M1512 2179 L1512 2196"/>
+<path d="M1512 2196 L1080 2196"/>
+<path d="M1080 2196 L1080 2281"/>
+<path d="M1552 2179 L1552 2230"/>
+<path d="M1552 2230 L1472 2230"/>
+<path d="M1472 2230 L1472 2281"/>
+<path d="M904 2145 L904 2196"/>
+<path d="M904 2196 L648 2196"/>
+<path d="M648 2196 L648 2281"/>
+<path d="M648 2281 L648 2468"/>
+<path d="M832 2145 L832 2213"/>
+<path d="M832 2213 L560 2213"/>
+<path d="M560 2213 L560 2281"/>
+<path d="M560 2281 L560 2468"/>
+<path d="M1472 2179 L1472 2213" stroke-dasharray="6 4"/>
+<path d="M1472 2213 L1416 2213" stroke-dasharray="6 4"/>
+<path d="M1416 2213 L1416 2281" stroke-dasharray="6 4"/>
+<path d="M64 2179 L64 2281" stroke-dasharray="6 4"/>
+<path d="M64 2281 L64 2468" stroke-dasharray="6 4"/>
+<path d="M24 2179 L24 2281" stroke-dasharray="6 4"/>
+<path d="M24 2281 L24 2468" stroke-dasharray="6 4"/>
+<path d="M1624 2179 L1624 2281" stroke-dasharray="6 4"/>
+<path d="M304 2179 L304 2196" stroke-dasharray="6 4"/>
+<path d="M304 2196 L512 2196" stroke-dasharray="6 4"/>
+<path d="M512 2196 L512 2281" stroke-dasharray="6 4"/>
+<path d="M512 2281 L512 2468" stroke-dasharray="6 4"/>
+<path d="M1120 2145 L1120 2213" stroke-dasharray="6 4"/>
+<path d="M1120 2213 L1344 2213" stroke-dasharray="6 4"/>
+<path d="M1344 2213 L1344 2281" stroke-dasharray="6 4"/>
+<path d="M1048 2145 L1048 2281" stroke-dasharray="6 4"/>
+<path d="M976 2145 L976 2230" stroke-dasharray="6 4"/>
+<path d="M976 2230 L840 2230" stroke-dasharray="6 4"/>
+<path d="M840 2230 L840 2281" stroke-dasharray="6 4"/>
+<path d="M840 2281 L840 2468" stroke-dasharray="6 4"/>
+<path d="M216 2179 L216 2213" stroke-dasharray="6 4"/>
+<path d="M216 2213 L408 2213" stroke-dasharray="6 4"/>
+<path d="M408 2213 L408 2281" stroke-dasharray="6 4"/>
+<path d="M408 2281 L408 2468" stroke-dasharray="6 4"/>
+<path d="M1000 2366 L1000 2485"/>
+<path d="M1000 2485 L1104 2485"/>
+<path d="M1104 2485 L1104 2553"/>
+<path d="M1712 2468 L1712 2553"/>
+<path d="M1712 2553 L1712 2706"/>
+<path d="M1360 2451 L1360 2502"/>
+<path d="M1360 2502 L744 2502"/>
+<path d="M744 2502 L744 2553"/>
+<path d="M1440 2451 L1440 2553"/>
+<path d="M1440 2553 L1440 2706"/>
+<path d="M648 2468 L648 2553"/>
+<path d="M560 2468 L560 2553"/>
+<path d="M560 2553 L560 2706"/>
+<path d="M1528 2451 L1528 2553" stroke-dasharray="6 4"/>
+<path d="M1528 2553 L1528 2706" stroke-dasharray="6 4"/>
+<path d="M1608 2451 L1608 2553" stroke-dasharray="6 4"/>
+<path d="M1608 2553 L1608 2706" stroke-dasharray="6 4"/>
+<path d="M1136 2366 L1136 2485" stroke-dasharray="6 4"/>
+<path d="M1136 2485 L1328 2485" stroke-dasharray="6 4"/>
+<path d="M1328 2485 L1328 2553" stroke-dasharray="6 4"/>
+<path d="M1328 2553 L1328 2706" stroke-dasharray="6 4"/>
+<path d="M64 2468 L64 2485" stroke-dasharray="6 4"/>
+<path d="M64 2485 L616 2485" stroke-dasharray="6 4"/>
+<path d="M616 2485 L616 2553" stroke-dasharray="6 4"/>
+<path d="M24 2468 L24 2553" stroke-dasharray="6 4"/>
+<path d="M24 2553 L24 2706" stroke-dasharray="6 4"/>
+<path d="M512 2468 L512 2553" stroke-dasharray="6 4"/>
+<path d="M512 2553 L512 2706" stroke-dasharray="6 4"/>
+<path d="M840 2468 L840 2485" stroke-dasharray="6 4"/>
+<path d="M840 2485 L872 2485" stroke-dasharray="6 4"/>
+<path d="M872 2485 L872 2553" stroke-dasharray="6 4"/>
+<path d="M872 2553 L872 2706" stroke-dasharray="6 4"/>
+<path d="M408 2468 L408 2553" stroke-dasharray="6 4"/>
+<path d="M408 2553 L408 2706" stroke-dasharray="6 4"/>
+<path d="M1712 2706 L1712 2791"/>
+<path d="M1712 2791 L1712 3046"/>
+<path d="M720 2689 L720 2723"/>
+<path d="M720 2723 L912 2723"/>
+<path d="M912 2723 L912 2791"/>
+<path d="M1440 2706 L1440 2723"/>
+<path d="M1440 2723 L1392 2723"/>
+<path d="M1392 2723 L1392 2791"/>
+<path d="M1392 2791 L1392 3046"/>
+<path d="M560 2706 L560 2791"/>
+<path d="M560 2791 L560 3046"/>
+<path d="M1528 2706 L1528 2740" stroke-dasharray="6 4"/>
+<path d="M1528 2740 L1192 2740" stroke-dasharray="6 4"/>
+<path d="M1192 2740 L1192 2791" stroke-dasharray="6 4"/>
+<path d="M1608 2706 L1608 2791" stroke-dasharray="6 4"/>
+<path d="M1608 2791 L1608 3046" stroke-dasharray="6 4"/>
+<path d="M1328 2706 L1328 2723" stroke-dasharray="6 4"/>
+<path d="M1328 2723 L1112 2723" stroke-dasharray="6 4"/>
+<path d="M1112 2723 L1112 2791" stroke-dasharray="6 4"/>
+<path d="M24 2706 L24 2791" stroke-dasharray="6 4"/>
+<path d="M24 2791 L24 3046" stroke-dasharray="6 4"/>
+<path d="M512 2706 L512 2791" stroke-dasharray="6 4"/>
+<path d="M512 2791 L512 3046" stroke-dasharray="6 4"/>
+<path d="M872 2706 L872 2740" stroke-dasharray="6 4"/>
+<path d="M872 2740 L1032 2740" stroke-dasharray="6 4"/>
+<path d="M1032 2740 L1032 2791" stroke-dasharray="6 4"/>
+<path d="M408 2706 L408 2791" stroke-dasharray="6 4"/>
+<path d="M408 2791 L408 3046" stroke-dasharray="6 4"/>
+<path d="M1056 3029 L1056 3063"/>
+<path d="M1056 3063 L1264 3063"/>
+<path d="M1264 3063 L1264 3148"/>
+<path d="M1056 3029 L1056 3148"/>
+<path d="M1712 3046 L1712 3063"/>
+<path d="M1712 3063 L1624 3063"/>
+<path d="M1624 3063 L1624 3148"/>
+<path d="M944 3029 L944 3063"/>
+<path d="M944 3063 L736 3063"/>
+<path d="M736 3063 L736 3148"/>
+<path d="M1392 3046 L1392 3148"/>
+<path d="M1392 3148 L1392 3403"/>
+<path d="M560 3046 L560 3148"/>
+<path d="M560 3148 L560 3403"/>
+<path d="M1160 3029 L1160 3080" stroke-dasharray="6 4"/>
+<path d="M1160 3080 L1528 3080" stroke-dasharray="6 4"/>
+<path d="M1528 3080 L1528 3148" stroke-dasharray="6 4"/>
+<path d="M1608 3046 L1608 3097" stroke-dasharray="6 4"/>
+<path d="M1608 3097 L848 3097" stroke-dasharray="6 4"/>
+<path d="M848 3097 L848 3148" stroke-dasharray="6 4"/>
+<path d="M24 3046 L24 3148" stroke-dasharray="6 4"/>
+<path d="M24 3148 L24 3403" stroke-dasharray="6 4"/>
+<path d="M512 3046 L512 3063" stroke-dasharray="6 4"/>
+<path d="M512 3063 L704 3063" stroke-dasharray="6 4"/>
+<path d="M704 3063 L704 3148" stroke-dasharray="6 4"/>
+<path d="M408 3046 L408 3080" stroke-dasharray="6 4"/>
+<path d="M408 3080 L656 3080" stroke-dasharray="6 4"/>
+<path d="M656 3080 L656 3148" stroke-dasharray="6 4"/>
+<path d="M1016 3233 L1016 3420"/>
+<path d="M1016 3420 L1152 3420"/>
+<path d="M1152 3420 L1152 3488"/>
+<path d="M1016 3420 L920 3420"/>
+<path d="M920 3420 L920 3488"/>
+<path d="M1392 3403 L1392 3437"/>
+<path d="M1392 3437 L944 3437"/>
+<path d="M944 3437 L944 3488"/>
+<path d="M560 3403 L560 3420"/>
+<path d="M560 3420 L792 3420"/>
+<path d="M792 3420 L792 3488"/>
+<path d="M24 3403 L24 3437" stroke-dasharray="6 4"/>
+<path d="M24 3437 L768 3437" stroke-dasharray="6 4"/>
+<path d="M768 3437 L768 3488" stroke-dasharray="6 4"/>
+<path fill="#fff" d="M1104 173 L1097 186 L1111 186 Z"/>
+<path fill="#fff" d="M1632 54 L1625 67 L1639 67 Z"/>
+<path fill="#fff" d="M1632 292 L1625 305 L1639 305 Z"/>
+<path d="M1067 435 L1072 445 L1077 435"/>
+<path fill="#fff" d="M888 598 L881 611 L895 611 Z"/>
+<path d="M1459 707 L1464 717 L1469 707"/>
+<path d="M563 911 L568 921 L573 911"/>
+<path d="M923 1251 L928 1261 L933 1251"/>
+<path d="M635 1251 L640 1261 L645 1251"/>
+<path d="M235 1251 L240 1261 L245 1251"/>
+<path d="M1123 1251 L1128 1261 L1133 1251"/>
+<path fill="#fff" d="M1104 1363 L1097 1376 L1111 1376 Z"/>
+<path d="M331 1506 L336 1516 L341 1506"/>
+<path d="M523 1506 L528 1516 L533 1506"/>
+<path fill="#fff" d="M568 1822 L561 1835 L575 1835 Z"/>
+<path d="M355 1832 L360 1822 L365 1832"/>
+<path d="M451 1832 L456 1822 L461 1832"/>
+<path d="M667 1931 L672 1941 L677 1931"/>
+<path d="M1043 1931 L1048 1941 L1053 1931"/>
+<path d="M1075 2271 L1080 2281 L1085 2271"/>
+<path d="M1467 2271 L1472 2281 L1477 2271"/>
+<path d="M1411 2271 L1416 2281 L1421 2271"/>
+<path d="M1619 2271 L1624 2281 L1629 2271"/>
+<path d="M1339 2271 L1344 2281 L1349 2271"/>
+<path d="M1043 2271 L1048 2281 L1053 2271"/>
+<path fill="#fff" d="M1000 2366 L993 2379 L1007 2379 Z"/>
+<path d="M739 2543 L744 2553 L749 2543"/>
+<path d="M643 2543 L648 2553 L653 2543"/>
+<path d="M1523 2461 L1528 2451 L1533 2461"/>
+<path d="M611 2543 L616 2553 L621 2543"/>
+<path d="M907 2781 L912 2791 L917 2781"/>
+<path d="M1107 2781 L1112 2791 L1117 2781"/>
+<path d="M1027 2781 L1032 2791 L1037 2781"/>
+<path fill="#fff" d="M1056 3029 L1049 3042 L1063 3042 Z"/>
+<path d="M731 3138 L736 3148 L741 3138"/>
+<path d="M1523 3138 L1528 3148 L1533 3138"/>
+<path d="M843 3138 L848 3148 L853 3138"/>
+<path d="M699 3138 L704 3148 L709 3138"/>
+<path d="M651 3138 L656 3148 L661 3138"/>
+<path fill="#fff" d="M1016 3233 L1009 3246 L1023 3246 Z"/>
+<path d="M939 3478 L944 3488 L949 3478"/>
+<path d="M787 3478 L792 3488 L797 3478"/>
+<path d="M763 3478 L768 3488 L773 3478"/>
+<rect x="632" y="3148" width="240" height="238" fill="#ffc"/>
+<path d="M632 3199 L872 3199"/>
+<path d="M632 3318 L872 3318"/>
+<rect x="856" y="2791" width="392" height="238" fill="#ffc"/>
+<path d="M856 2842 L1248 2842"/>
+<path d="M856 2876 L1248 2876"/>
+<path d="M1248 2808 L1272 2808 L1272 2829 L1248 2829 M1258 2824 L1248 2829 L1258 2834"/>
+<rect x="1160" y="3148" width="208" height="119" fill="#ffc"/>
+<path d="M1160 3199 L1368 3199"/>
+<path d="M1160 3233 L1368 3233"/>
+<rect x="912" y="3148" width="208" height="85" fill="#ffc"/>
+<path d="M912 3199 L1120 3199"/>
+<rect x="1088" y="3488" width="128" height="85" fill="#ffc"/>
+<path d="M1088 3539 L1216 3539"/>
+<rect x="752" y="3488" width="296" height="119" fill="#ffc"/>
+<path d="M752 3539 L1048 3539"/>
+<path d="M752 3573 L1048 3573"/>
+<rect x="600" y="2553" width="232" height="136" fill="#ffc"/>
+<path d="M600 2604 L832 2604"/>
+<path d="M600 2655 L832 2655"/>
+<rect x="1296" y="2281" width="376" height="170" fill="#ffc"/>
+<path d="M1296 2315 L1672 2315"/>
+<path d="M1296 2366 L1672 2366"/>
+<rect x="880" y="2281" width="376" height="85" fill="#ffc"/>
+<path d="M880 2332 L1256 2332"/>
+<rect x="912" y="2553" width="376" height="68" fill="#ffc"/>
+<path d="M912 2587 L1288 2587"/>
+<rect x="816" y="445" width="408" height="153" fill="#ffc"/>
+<path d="M816 496 L1224 496"/>
+<path d="M816 530 L1224 530"/>
+<rect x="328" y="717" width="424" height="102" fill="#ffc"/>
+<path d="M328 751 L752 751"/>
+<rect x="1000" y="20" width="320" height="153" fill="#ffc"/>
+<path d="M1000 71 L1320 71"/>
+<path d="M1000 105 L1320 105"/>
+<rect x="904" y="241" width="336" height="119" fill="#ffc"/>
+<path d="M904 275 L1240 275"/>
+<path d="M904 309 L1240 309"/>
+<rect x="1576" y="241" width="104" height="51" fill="#ffc"/>
+<rect x="1448" y="3148" width="248" height="68" fill="#ffc"/>
+<path d="M1448 3182 L1696 3182"/>
+<rect x="1384" y="717" width="256" height="68" fill="#ffc"/>
+<path d="M1384 751 L1640 751"/>
+<rect x="256" y="1516" width="352" height="306" fill="#ffc"/>
+<path d="M256 1567 L608 1567"/>
+<path d="M256 1635 L608 1635"/>
+<rect x="776" y="1941" width="400" height="204" fill="#ffc"/>
+<path d="M776 1975 L1176 1975"/>
+<path d="M776 2026 L1176 2026"/>
+<rect x="352" y="1941" width="384" height="221" fill="#ffc"/>
+<path d="M352 1975 L736 1975"/>
+<path d="M352 2043 L736 2043"/>
+<rect x="824" y="1261" width="408" height="102" fill="#ffc"/>
+<path d="M824 1312 L1232 1312"/>
+<rect x="1040" y="1516" width="352" height="119" fill="#ffc"/>
+<path d="M1040 1550 L1392 1550"/>
+<path d="M1040 1584 L1392 1584"/>
+<rect x="648" y="1516" width="352" height="119" fill="#ffc"/>
+<path d="M648 1550 L1000 1550"/>
+<path d="M648 1584 L1000 1584"/>
+<rect x="104" y="1261" width="272" height="153" fill="#ffc"/>
+<path d="M104 1295 L376 1295"/>
+<path d="M104 1346 L376 1346"/>
+<rect x="496" y="1261" width="288" height="136" fill="#ffc"/>
+<path d="M496 1295 L784 1295"/>
+<path d="M496 1346 L784 1346"/>
+<rect x="376" y="921" width="384" height="204" fill="#ffc"/>
+<path d="M376 955 L760 955"/>
+<path d="M376 1006 L760 1006"/>
+<rect x="792" y="717" width="296" height="68" fill="#ffc"/>
+<path d="M792 751 L1088 751"/>
+<rect x="1568" y="20" width="128" height="34" fill="#f4f4f4" stroke="#888"/>
+</g>
+<g fill="#111" xml:space="preserve">
+<text x="1084" y="432" textLength="80" fill="#903">dispatcher</text>
+<text x="940" y="1248" textLength="64" fill="#903">estimate</text>
+<text x="348" y="1503" textLength="80" fill="#903">machines *</text>
+<text x="372" y="1843" textLength="32" fill="#903">left</text>
+<text x="468" y="1843" textLength="40" fill="#903">right</text>
+<text x="1092" y="2268" textLength="72" fill="#903">navigator</text>
+<text x="1484" y="2268" textLength="72" fill="#903">regions *</text>
+<text x="756" y="2540" textLength="64" fill="#903">robots *</text>
+<text x="660" y="2540" textLength="64" fill="#903">robots *</text>
+<text x="924" y="2778" textLength="32" fill="#903">tile</text>
+<text x="748" y="3135" textLength="56" fill="#903">exits *</text>
+<text x="956" y="3475" textLength="80" fill="#903">shelters *</text>
+<text x="804" y="3475" textLength="80" fill="#903">shelters *</text>
+<text x="724" y="3169" textLength="56">«final»</text>
+<text x="716" y="3186" textLength="72" font-weight="bold">Direction</text>
+<text x="644" y="3220" textLength="32" text-decoration="underline">+ UP</text>
+<text x="644" y="3237" textLength="56" text-decoration="underline">+ RIGHT</text>
+<text x="644" y="3254" textLength="48" text-decoration="underline">+ DOWN</text>
+<text x="644" y="3271" textLength="48" text-decoration="underline">+ LEFT</text>
+<text x="644" y="3288" textLength="192" text-decoration="underline">+ ALL : Array(Direction)</text>
+<text x="644" y="3305" textLength="120">+ name : String</text>
+<text x="644" y="3339" textLength="216">- initialize(name : String)</text>
+<text x="644" y="3356" textLength="192">+ opposite() : Direction</text>
+<text x="644" y="3373" textLength="136">+ to_s() : String</text>
+<text x="1284" y="2812" textLength="56" fill="#903">exits *</text>
+<text x="1012" y="2812" textLength="80">«abstract»</text>
+<text x="1036" y="2829" textLength="32" font-weight="bold" font-style="italic">Tile</text>
+<text x="868" y="2863" textLength="248"># exits : Hash(Direction, Tile)</text>
+<text x="868" y="2897" textLength="232" text-decoration="underline">+ from(glyph : String) : Tile</text>
+<text x="868" y="2914" textLength="368">+ connect(direction : Direction, other : Tile)</text>
+<text x="868" y="2931" textLength="216">+ neighbors() : Array(Tile)</text>
+<text x="868" y="2948" textLength="304">+ toward(direction : Direction) : Tile</text>
+<text x="868" y="2965" textLength="216">+ register(region : Region)</text>
+<text x="868" y="2982" textLength="184" font-style="italic">+ walkable?() : Boolean</text>
+<text x="868" y="2999" textLength="344"># open(direction : Direction, other : Tile)</text>
+<text x="868" y="3016" textLength="112">- initialize()</text>
+<text x="1236" y="3169" textLength="56">«final»</text>
+<text x="1236" y="3186" textLength="56" font-weight="bold">Crystal</text>
+<text x="1172" y="3220" textLength="104" text-decoration="underline">+ GLYPH = "#"</text>
+<text x="1172" y="3254" textLength="184">+ walkable?() : Boolean</text>
+<text x="972" y="3169" textLength="80">«abstract»</text>
+<text x="996" y="3186" textLength="40" font-weight="bold" font-style="italic">Floor</text>
+<text x="924" y="3220" textLength="184">+ walkable?() : Boolean</text>
+<text x="1124" y="3509" textLength="56">«final»</text>
+<text x="1132" y="3526" textLength="32" font-weight="bold">Path</text>
+<text x="1100" y="3560" textLength="104" text-decoration="underline">+ GLYPH = "."</text>
+<text x="868" y="3509" textLength="56">«final»</text>
+<text x="868" y="3526" textLength="56" font-weight="bold">Shelter</text>
+<text x="764" y="3560" textLength="104" text-decoration="underline">+ GLYPH = "S"</text>
+<text x="764" y="3594" textLength="216">+ register(region : Region)</text>
+<text x="684" y="2574" textLength="56">«final»</text>
+<text x="692" y="2591" textLength="40" font-weight="bold">Robot</text>
+<text x="612" y="2625" textLength="104" text-decoration="underline">+ GLYPH = "@"</text>
+<text x="612" y="2642" textLength="104">+ tile : Tile</text>
+<text x="612" y="2676" textLength="200">+ initialize(tile : Tile)</text>
+<text x="1460" y="2302" textLength="48" font-weight="bold">Region</text>
+<text x="1308" y="2336" textLength="184">+ robots : Array(Robot)</text>
+<text x="1308" y="2353" textLength="216">+ shelters : Array(Shelter)</text>
+<text x="1308" y="2387" textLength="328" text-decoration="underline">+ parse_all(map : String) : Array(Region)</text>
+<text x="1308" y="2404" textLength="256">+ add_shelter(shelter : Shelter)</text>
+<text x="1308" y="2421" textLength="296">- initialize(drawing : Array(String))</text>
+<text x="1308" y="2438" textLength="352">- lay_row(String, Array(Tile)) : Array(Tile)</text>
+<text x="1028" y="2302" textLength="80">«abstract»</text>
+<text x="1028" y="2319" textLength="72" font-weight="bold" font-style="italic">Navigator</text>
+<text x="892" y="2353" textLength="352" font-style="italic">+ survey(start : Tile) : Hash(Tile, Integer)</text>
+<text x="1012" y="2574" textLength="168" font-weight="bold">BreadthFirstNavigator</text>
+<text x="924" y="2608" textLength="352">+ survey(start : Tile) : Hash(Tile, Integer)</text>
+<text x="980" y="466" textLength="80">«abstract»</text>
+<text x="980" y="483" textLength="80" font-weight="bold" font-style="italic">Dispatcher</text>
+<text x="828" y="517" textLength="184"># navigator : Navigator</text>
+<text x="828" y="551" textLength="280">+ initialize(navigator : Navigator)</text>
+<text x="828" y="568" textLength="384">+ fewest_instructions(region : Region) : Integer</text>
+<text x="828" y="585" textLength="272" font-style="italic"># plan(region : Region) : Integer?</text>
+<text x="468" y="738" textLength="136" font-weight="bold">PairingDispatcher</text>
+<text x="340" y="772" textLength="272"># plan(region : Region) : Integer?</text>
+<text x="340" y="789" textLength="304">- costs(Robot, Array(Shelter)) : Array</text>
+<text x="340" y="806" textLength="400">- finish(Array, Integer, Integer, Hash) : Integer?</text>
+<text x="1116" y="41" textLength="80">«abstract»</text>
+<text x="1132" y="58" textLength="48" font-weight="bold" font-style="italic">Report</text>
+<text x="1012" y="92" textLength="200"># regions : Array(Region)</text>
+<text x="1012" y="126" textLength="296">+ initialize(regions : Array(Region))</text>
+<text x="1012" y="143" textLength="160">+ answer() : Integer</text>
+<text x="1012" y="160" textLength="288" font-style="italic"># measure(region : Region) : Integer</text>
+<text x="1020" y="262" textLength="104" font-weight="bold">HarvestReport</text>
+<text x="916" y="296" textLength="200"># dispatcher : Dispatcher</text>
+<text x="916" y="330" textLength="312">+ initialize(Array(Region), Dispatcher)</text>
+<text x="916" y="347" textLength="288"># measure(region : Region) : Integer</text>
+<text x="1588" y="262" textLength="80">«abstract»</text>
+<text x="1588" y="279" textLength="72" font-weight="bold" font-style="italic">LakeError</text>
+<text x="1500" y="3169" textLength="136" font-weight="bold">UnknownGlyphError</text>
+<text x="1460" y="3203" textLength="224">+ initialize(glyph : String)</text>
+<text x="1436" y="738" textLength="144" font-weight="bold">StrandedRobotError</text>
+<text x="1396" y="772" textLength="232">+ initialize(region : Region)</text>
+<text x="388" y="1537" textLength="80">«abstract»</text>
+<text x="404" y="1554" textLength="56" font-weight="bold" font-style="italic">Machine</text>
+<text x="268" y="1588" textLength="128">+ size : Integer</text>
+<text x="268" y="1605" textLength="248"># moves : Array(Array(Integer))</text>
+<text x="268" y="1622" textLength="208"># settled : Array(Boolean)</text>
+<text x="268" y="1656" textLength="112">+ initialize()</text>
+<text x="268" y="1673" textLength="328">+ moves(state : Integer) : Array(Integer)</text>
+<text x="268" y="1690" textLength="296">+ settled?(state : Integer) : Boolean</text>
+<text x="268" y="1707" textLength="248">+ remaining() : Array(Integer?)</text>
+<text x="268" y="1724" textLength="72" font-style="italic"># start()</text>
+<text x="268" y="1741" textLength="312" font-style="italic"># follow(situation, Direction, Integer)</text>
+<text x="268" y="1758" textLength="224" font-style="italic"># safe?(situation) : Boolean</text>
+<text x="268" y="1775" textLength="320"># discovered(situation, state : Integer)</text>
+<text x="268" y="1792" textLength="120">- survey(start)</text>
+<text x="268" y="1809" textLength="288">- arrivals() : Array(Array(Integer))</text>
+<text x="956" y="1962" textLength="32" font-weight="bold">Crew</text>
+<text x="788" y="1996" textLength="184"># robots : Array(Robot)</text>
+<text x="788" y="2013" textLength="216"># shelters : Array(Shelter)</text>
+<text x="788" y="2047" textLength="336">+ initialize(Array(Robot), Array(Shelter))</text>
+<text x="788" y="2064" textLength="328" text-decoration="underline">+ muster(Region, Navigator) : Array(Crew)</text>
+<text x="788" y="2081" textLength="72"># start()</text>
+<text x="788" y="2098" textLength="192"># safe?(tiles) : Boolean</text>
+<text x="788" y="2115" textLength="280"># follow(tiles, Direction, Integer)</text>
+<text x="788" y="2132" textLength="376">- free?(Tile, Array(Tile), Direction) : Boolean</text>
+<text x="524" y="1962" textLength="32" font-weight="bold">Pair</text>
+<text x="364" y="1996" textLength="208"># states : Array(Integer?)</text>
+<text x="364" y="2013" textLength="128"># left : Machine</text>
+<text x="364" y="2030" textLength="136"># right : Machine</text>
+<text x="364" y="2064" textLength="360">+ initialize(left : Machine, right : Machine)</text>
+<text x="364" y="2081" textLength="240">+ forecast() : Array(Integer?)</text>
+<text x="364" y="2098" textLength="72"># start()</text>
+<text x="364" y="2115" textLength="200"># safe?(states) : Boolean</text>
+<text x="364" y="2132" textLength="288"># follow(states, Direction, Integer)</text>
+<text x="364" y="2149" textLength="296"># discovered(states, state : Integer)</text>
+<text x="988" y="1282" textLength="80">«abstract»</text>
+<text x="996" y="1299" textLength="64" font-weight="bold" font-style="italic">Estimate</text>
+<text x="836" y="1333" textLength="328" font-style="italic">+ for(states : Array(Integer)) : Integer?</text>
+<text x="836" y="1350" textLength="384" text-decoration="underline">+ covering(machines : Array(Machine)) : Estimate</text>
+<text x="1164" y="1537" textLength="96" font-weight="bold">SoloEstimate</text>
+<text x="1052" y="1571" textLength="232"># remaining : Array(Integer?)</text>
+<text x="1052" y="1605" textLength="248">+ initialize(machine : Machine)</text>
+<text x="1052" y="1622" textLength="328">+ for(states : Array(Integer)) : Integer?</text>
+<text x="772" y="1537" textLength="96" font-weight="bold">PairEstimate</text>
+<text x="660" y="1571" textLength="152"># forecasts : Array</text>
+<text x="660" y="1605" textLength="312">+ initialize(machines : Array(Machine))</text>
+<text x="660" y="1622" textLength="328">+ for(states : Array(Integer)) : Integer?</text>
+<text x="196" y="1282" textLength="88" font-weight="bold">BucketQueue</text>
+<text x="116" y="1316" textLength="192"># buckets : Array(Array)</text>
+<text x="116" y="1333" textLength="144">+ lowest : Integer</text>
+<text x="116" y="1367" textLength="248">+ add(priority : Integer, item)</text>
+<text x="116" y="1384" textLength="160">+ empty?() : Boolean</text>
+<text x="116" y="1401" textLength="64">+ take()</text>
+<text x="612" y="1282" textLength="48" font-weight="bold">BitSet</text>
+<text x="508" y="1316" textLength="96" text-decoration="underline">+ WIDTH = 60</text>
+<text x="508" y="1333" textLength="112"># words : Hash</text>
+<text x="508" y="1367" textLength="264">+ include?(n : Integer) : Boolean</text>
+<text x="508" y="1384" textLength="144">+ add(n : Integer)</text>
+<text x="508" y="942" textLength="120" font-weight="bold">BroadcastSearch</text>
+<text x="388" y="976" textLength="216"># machines : Array(Machine)</text>
+<text x="388" y="993" textLength="168"># estimate : Estimate</text>
+<text x="388" y="1027" textLength="304">+ initialize(Array(Machine), Estimate)</text>
+<text x="388" y="1044" textLength="184">+ shortest() : Integer?</text>
+<text x="388" y="1061" textLength="360">- settled?(states : Array(Integer)) : Boolean</text>
+<text x="388" y="1078" textLength="288">- each_move(states : Array(Integer))</text>
+<text x="388" y="1095" textLength="328">- pack(states : Array(Integer)) : Integer</text>
+<text x="388" y="1112" textLength="328">- unpack(code : Integer) : Array(Integer)</text>
+<text x="860" y="738" textLength="152" font-weight="bold">BroadcastDispatcher</text>
+<text x="804" y="772" textLength="272"># plan(region : Region) : Integer?</text>
+<text x="1580" y="41" textLength="104" font-weight="bold">StandardError</text>
+</g>
+</svg>

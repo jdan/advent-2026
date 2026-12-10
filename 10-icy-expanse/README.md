@@ -12,12 +12,11 @@ multiply the regions' totals together.
 Robots can't share a tile, but they never have to walk around each other: if
 one is parked in the way, the two can swap shelters for free. So a region's
 total is the cheapest pairing of robots with shelters, by walking distance.
-[part1.joop](part1.joop) says so with sixteen classes:
+[part1.joop](part1.joop) says so with seventeen classes:
 
 ```ruby
 abstract class Tile
-  attr_reader :neighbors
-  @neighbors : Array(Tile) = []
+  @exits : Hash(Direction, Tile) = {}
 
   def self.from(glyph : String) : Tile            # a static factory...
     case glyph
@@ -50,6 +49,45 @@ This is its class diagram, drawn by `./build/joop --diagram=svg part1.joop`:
 
 ![The classes of part1.joop](part1.svg)
 
+In part 2 every instruction goes to all of a region's robots at once, and
+each one follows it if it can. [part2.joop](part2.joop) uses all of part 1's
+classes, and its main program differs from part 1's by one word:
+
+```ruby
+require_relative "part1"
+...
+regions = Region.parse_all(STDIN.read)
+dispatcher = BroadcastDispatcher.new(BreadthFirstNavigator.new)     # was PairingDispatcher
+puts HarvestReport.new(regions, dispatcher).answer
+```
+
+A robot is a state machine: its states are tiles, and instructions move it
+between them. Robots in separate mazes only have the instructions in common,
+so the question is which is the shortest list of instructions that settles
+every machine at once. `Machine` is an abstract class that finds all of a
+machine's states, and it has two subclasses: a `Crew` is the robots in one
+maze, and a `Pair` is two other machines following the same instructions.
+
+```ruby
+class Pair < Machine
+  def initialize(@left : Machine, @right : Machine)
+  ...
+  protected
+
+  def start = [0, 0]
+  def safe?(states) : Boolean = @left.settled?(states[0]) && @right.settled?(states[1])
+
+  def follow(states, direction : Direction, number : Integer)
+    [@left.moves(states[0])[number], @right.moves(states[1])[number]]
+  end
+end
+```
+
+`BroadcastSearch` is an A* search over all the machines' combined states.
+Settling all of them takes at least as long as settling any two, and pairs
+are small enough to solve completely first, so the slowest pair is the
+estimate of what's left. ([Its class diagram](part2.svg) has 27 classes.)
+
 ## Running it
 
 ```sh
@@ -57,6 +95,7 @@ make                                    # build/joop
 make wasm                               # build/joop.wasm (~160 KB, no WASI)
 
 ./build/joop part1.joop < test.in       # → 48384
+./build/joop part2.joop < test.in       # → 11424
 pbpaste | ./build/joop part1.joop       # the puzzle input, from the clipboard
 pbpaste | node run.mjs part1.joop       # the same, with the wasm build
 
@@ -206,9 +245,9 @@ each_slice` ...) and `Comparable`, Ruby's exceptions, `STDIN.read`, and
 An uncaught exception shows where it came from:
 
 ```
-part1.joop:25: there's no tile that looks like "x" (UnknownGlyphError)
-  at part1.joop:25 in Tile.from
-  at part1.joop:96 in a block in Region#lay_row
+part1.joop:41: there's no tile that looks like "x" (UnknownGlyphError)
+  at part1.joop:41 in Tile.from
+  at part1.joop:121 in a block in Region#lay_row
   ...
 ```
 

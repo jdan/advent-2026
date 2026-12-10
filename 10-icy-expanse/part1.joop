@@ -11,11 +11,27 @@
 
 # ---- the lake ----
 
+# The four ways to go. There are only ever four Directions.
+final class Direction
+  attr_reader :name
+
+  private def initialize(@name : String)
+  end
+
+  UP = new("U")
+  RIGHT = new("R")
+  DOWN = new("D")
+  LEFT = new("L")
+  ALL : Array(Direction) = [UP, RIGHT, DOWN, LEFT]
+
+  def opposite : Direction = ALL[(ALL.index(self) + 2) % 4]
+  def to_s : String = @name
+end
+
 # One square of the map. Each kind of tile is a subclass, and Tile.from is the
 # only way to make one.
 abstract class Tile
-  attr_reader :neighbors
-  @neighbors : Array(Tile) = []
+  @exits : Hash(Direction, Tile) = {}
 
   def self.from(glyph : String) : Tile
     case glyph
@@ -26,17 +42,26 @@ abstract class Tile
     end
   end
 
-  final def connect(other : Tile) : Void
+  final def connect(direction : Direction, other : Tile) : Void
     return unless walkable? && other.walkable?
-    @neighbors << other
-    other.neighbors << self
+    open(direction, other)
+    other.open(direction.opposite, self)
   end
+
+  final def neighbors : Array(Tile) = @exits.values
+
+  # Where a step in this direction leads: here, if there's a crystal in the way.
+  final def toward(direction : Direction) : Tile = @exits[direction] || self
 
   # Tiles are asked to register themselves, so nobody has to ask what they are.
   def register(region : Region) : Void
   end
 
   abstract def walkable? : Boolean
+
+  protected final def open(direction : Direction, other : Tile) : Void
+    @exits[direction] = other
+  end
 
   private def initialize
   end
@@ -94,8 +119,8 @@ class Region
     row = []
     line.each_char do |glyph|
       tile = Tile.from(glyph)
-      tile.connect(row.last) unless row.empty?
-      tile.connect(above[row.size]) if row.size < above.size
+      tile.connect(Direction::LEFT, row.last) unless row.empty?
+      tile.connect(Direction::UP, above[row.size]) if row.size < above.size
       tile.register(self)
       @robots << Robot.new(tile) if glyph == Robot::GLYPH
       row << tile
