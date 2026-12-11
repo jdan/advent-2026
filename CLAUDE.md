@@ -13,7 +13,7 @@ Advent of Code 2026 solutions, where **each day is its own small programming lan
 
 The user's priorities are **fast compile times** and **portability (wasm output)**. A new day should keep both.
 
-Add each new day to the table in the root `README.md`. Real puzzle inputs (`input.txt`) are gitignored, because Advent of Code asks that inputs not be shared. Never commit one.
+Add each new day to the table in the root `README.md`. Real puzzle inputs (`input.txt`, `puzzle-input.in`) are gitignored, because Advent of Code asks that inputs not be shared. Never commit one.
 
 ## Commands (run inside a day directory)
 
@@ -171,3 +171,14 @@ JOOP is a bytecode VM: `./build/joop part1.joop < input`, or `node run.mjs part1
 - **`src/diagram.c` is included by `joop.c`.** It lays out in character cells and draws them as text or SVG. After changing it, `part1.joop` or `part2.joop`, regenerate `part1.svg` and `part2.svg` (`./build/joop --diagram=svg part1.joop > part1.svg`) and look at them (`rsvg-convert part1.svg -o x.png`).
 - **Verify** part 1 against a BFS over the joint set of robot positions, on small random maps (blocked and unreachable ones too).
 - **Verify** part 2 (example: 11424) against a joint BFS too, where a robot is held up by another only if that one can't move. Regions that can never be settled are common in random ones, and an impossible region makes A* visit every state: four 11×11 mazes took 43 s. A* keeps one bit per finished state and gets the step count back as priority − estimate; storing the counts in a `Hash` ran out of memory.
+
+### Jawk (day 11) specifics
+
+Jawk is a bytecode interpreter: `./build/jawk part1.jawk < input`, or `node run.mjs part1.jawk` for wasm. Both take `-F`, `-v name=value`, `-e 'program'` and input files. The host interface is the day 1–2 one (`plat_write`, `plat_input`, `plat_fail`), with `jawk_run(name, src, len, sets, setslen)`. Input is read only if the program has a line rule or an `END:`.
+
+- **The user's call:** awk's mechanics in Factor's syntax, with words and match rules both stack-based. The user started part 1 in awk first, to see what part 2 would need. That program is kept in the README, and `part1.awk` and `part2.awk` aren't committed.
+- **Phases**: `scan` (declares every word and variable, so order doesn't matter) → `compile_all` → `check_def` → `run_lines`. `scan` and `compile_all` each tokenize the whole source, so a new top-level form goes in `forms[]` and has to be skipped by one and compiled by the other.
+- **The stack checker runs the bytecode on an imaginary stack** (`check_code`), and runs a literal quotation where it's used, on the stack it would see. A combinator's behaviour comes only from its declared effect (`..a` and `..b` are the rest of the stack), so a new one needs no checker code. Quotations from variables, arrays or `compose` are unknown to it, and need `call( a -- b )`, which is checked at run time. So primitives still have to guard against an empty stack (`pop`, `need`).
+- **Primitives** are listed in the `PRIMS(X)` X-macro, need a `PRIM:` line in `src/prelude.jawk` for their effect, and a `case` in `prim()`. The ones before `LASTCONTROL` are handled in `run()`, as frames: loops call their quotation again from `resume:`.
+- **The GC runs only on entering a word or quotation** (`SAFEPOINT`). Anything new kept in a C global must be marked in `gc()`. Build with `-DGC_STRESS -fsanitize=address,undefined` to collect every time, and check that the output is unchanged.
+- **Verify** part 1 (example: 3545, starting from 2026) by running random programs forwards, and part 2 (example: 40) by trying every start on small random programs. On a real input, both ends of each range from `-v list=1` should give 2026, and the numbers just outside shouldn't.

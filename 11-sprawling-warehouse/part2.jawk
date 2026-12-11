@@ -1,0 +1,73 @@
+! Advent of Code 2026, Day 11, part 2: which location IDs give item 2026?
+!
+! Run the program backwards. Start from 2026 and undo one line at a time,
+! keeping every value that acc could have had before that line.
+!
+! There can be trillions of those, but they come in runs of consecutive
+! numbers. So the values are kept as ranges: an array of { low high } pairs,
+! in increasing order.
+
+! ---- words on ranges
+
+! Apply a quotation to both ends of every range.
+:: map-ends ( ranges quot: ( end -- end ) -- ranges )
+  ranges [ first2 quot bi@ 2array ] map ;
+
+: 2array ( a b -- array ) :> b :> a { a b } ;
+
+! Keep the part of every range that's at most, or at least, a limit.
+:: at-most ( ranges limit -- ranges )
+  ranges [ first2 limit min 2array ] map [ first2 <= ] filter ;
+:: at-least ( ranges limit -- ranges )
+  ranges [ first2 swap limit max swap 2array ] map [ first2 <= ] filter ;
+
+! Add a range to a list, joining it to the last one if they touch.
+:: add-range ( list range -- list )
+  list empty? [ 0 ] [ range first list last second 1 + <= ] if
+  [ list pop first2 range second max 2array list push ]
+  [ range list push ] if
+  list ;
+
+: union ( ranges ranges -- ranges ) append sort { } [ add-range ] reduce ;
+
+: size ( ranges -- n ) [ first2 swap - 1 + ] map sum ;
+
+! ---- reading the program
+!
+! Each line becomes two quotations from ranges to ranges, which answer: what
+! was acc before this line, if the line ran? And if it was skipped?
+
+LIST: undos
+
+VAR: allowed     ! keeps the values that pass the line's condition
+VAR: skipped     ! keeps the values that fail it
+
+WHEN: [ $0 /^acc = (acc \+ {int}|{int} - acc)( if acc [<>] {int})?$/ match? not ]
+  "unknown line: " $0 append die ;
+
+EACH: [ ] allowed!  [ drop { } ] skipped! ;
+
+MATCH:: / if acc < {int}$/ ( limit -- )
+  [ limit 1 - at-most ] allowed!  [ limit at-least ] skipped! ;
+MATCH:: / if acc > {int}$/ ( limit -- )
+  [ limit 1 + at-least ] allowed!  [ limit at-most ] skipped! ;
+
+! Undo the sum, and then the value it started from has to pass the condition.
+: undo-with ( undo -- ) allowed compose  skipped  2array undos push ;
+
+MATCH:: /^acc = acc \+ {int}/ ( n -- ) [ [ n - ] map-ends ] undo-with ;
+MATCH:: /^acc = {int} - acc/  ( n -- ) [ [ n swap - ] map-ends [ reverse ] map ] undo-with ;
+
+! ---- running it backwards
+
+: undo ( ranges undos -- ranges )
+  first2 :> if-skipped :> if-ran
+  [ if-ran call( ranges -- ranges ) ] [ if-skipped call( ranges -- ranges ) ] bi
+  union ;
+
+VAR: list      ! -v list=1 prints the ranges too
+
+END:
+  { { 2026 2026 } }  undos reverse [ undo ] each
+  list [ dup [ ".." join . ] each ] when
+  size . ;

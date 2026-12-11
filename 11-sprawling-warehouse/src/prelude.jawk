@@ -1,0 +1,156 @@
+! Jawk's built-in words. PRIM: gives the stack effect of a word that's written
+! in C; everything else is plain Jawk.
+!
+! In an effect, `..a` stands for the rest of the stack. A quotation's effect
+! without one may look below its inputs, but has to leave what it finds at the
+! same depth.
+
+! ---- shuffling the stack
+
+PRIM: dup ( x -- x x )
+PRIM: drop ( x -- )
+PRIM: swap ( x y -- y x )
+PRIM: over ( x y -- x y x )
+PRIM: nip ( x y -- y )
+PRIM: tuck ( x y -- y x y )
+PRIM: rot ( x y z -- y z x )
+PRIM: -rot ( x y z -- z x y )
+PRIM: pick ( x y z -- x y z x )
+PRIM: 2dup ( x y -- x y x y )
+PRIM: 2drop ( x y -- )
+
+! ---- calling quotations
+
+PRIM: call ( ..a quot: ( ..a -- ..b ) -- ..b )
+PRIM: if ( ..a ? then: ( ..a -- ..b ) else: ( ..a -- ..b ) -- ..b )
+PRIM: dip ( ..a x quot: ( ..a -- ..b ) -- ..b x )
+PRIM: each ( seq quot: ( x -- ) -- )
+PRIM: map ( seq quot: ( x -- y ) -- array )
+PRIM: filter ( seq quot: ( x -- ? ) -- array )
+PRIM: times ( n quot: ( -- ) -- )
+PRIM: while ( pred: ( -- ? ) body: ( -- ) -- )
+PRIM: compose ( quot1 quot2 -- quot )
+PRIM: curry ( x quot -- quot )
+
+: when ( ? quot: ( -- ) -- ) [ ] if ;
+: unless ( ? quot: ( -- ) -- ) [ ] swap if ;
+: keep ( ..a x quot: ( ..a x -- ..b ) -- ..b x ) over [ call ] dip ;
+: 2dip ( ..a x y quot: ( ..a -- ..b ) -- ..b x y ) swap [ dip ] dip ;
+: bi ( ..a x p: ( ..a x -- ..b ) q: ( ..b x -- ..c ) -- ..c ) [ keep ] dip call ;
+: tri ( ..a x p: ( ..a x -- ..b ) q: ( ..b x -- ..c ) r: ( ..c x -- ..d ) -- ..d )
+  [ [ keep ] dip keep ] dip call ;
+: bi* ( ..a x y p: ( ..a x -- ..b ) q: ( ..b y -- ..c ) -- ..c ) [ dip ] dip call ;
+: bi@ ( x y quot: ( x -- z ) -- z w ) dup bi* ;
+
+! ---- control: none of these comes back
+
+PRIM: next ( -- * )
+PRIM: exit ( -- * )
+PRIM: die ( message -- * )
+
+! ---- numbers
+
+PRIM: + ( a b -- c )
+PRIM: - ( a b -- c )
+PRIM: * ( a b -- c )
+PRIM: / ( a b -- c )
+PRIM: mod ( a b -- c )
+PRIM: ^ ( a b -- c )
+PRIM: min ( a b -- c )
+PRIM: max ( a b -- c )
+PRIM: neg ( a -- b )
+PRIM: abs ( a -- b )
+PRIM: floor ( a -- b )
+PRIM: int ( a -- b )
+PRIM: sqrt ( a -- b )
+PRIM: >num ( x -- n )
+
+! ---- tests: 1 is true, and 0, "" and empty collections are false
+
+PRIM: = ( a b -- ? )
+PRIM: != ( a b -- ? )
+PRIM: < ( a b -- ? )
+PRIM: > ( a b -- ? )
+PRIM: <= ( a b -- ? )
+PRIM: >= ( a b -- ? )
+PRIM: and ( a b -- ? )
+PRIM: or ( a b -- ? )
+PRIM: not ( a -- ? )
+:: between? ( x low high -- ? ) x low >= x high <= and ;
+
+! ---- text
+
+PRIM: match? ( str regex -- ? )
+PRIM: match ( str regex -- captures )
+PRIM: matches ( str regex -- array )
+PRIM: sub ( str regex new -- str )
+PRIM: gsub ( str regex new -- str )
+PRIM: split ( str separator -- array )
+PRIM: join ( array separator -- str )
+PRIM: ints ( str -- array )
+PRIM: upper ( str -- str )
+PRIM: lower ( str -- str )
+PRIM: trim ( str -- str )
+PRIM: >str ( x -- str )
+PRIM: sprintf ( array format -- str )
+
+! ---- arrays (the first five work on text too)
+
+PRIM: length ( seq -- n )
+PRIM: append ( seq1 seq2 -- seq )
+PRIM: reverse ( seq -- seq )
+PRIM: slice ( seq from to -- seq )
+PRIM: index ( x seq -- i )
+PRIM: push ( x array -- )
+PRIM: pop ( array -- x )
+PRIM: first ( array -- x )
+PRIM: last ( array -- x )
+PRIM: first2 ( array -- x y )
+PRIM: sort ( array -- array )
+PRIM: iota ( n -- array )
+PRIM: clone ( x -- x )
+
+: second ( array -- x ) first2 nip ;
+: prefix ( array x -- array ) { } [ push ] keep swap append ;
+: suffix ( array x -- array ) { } [ push ] keep append ;
+: empty? ( seq -- ? ) length 0 = ;
+: in? ( x seq -- ? ) index 0 >= ;
+:: reduce ( seq start quot: ( acc x -- acc ) -- acc ) start seq [ quot call ] each ;
+: sum ( array -- n ) 0 [ + ] reduce ;
+: product ( array -- n ) 1 [ * ] reduce ;
+: minimum ( array -- x ) dup first [ min ] reduce ;
+: maximum ( array -- x ) dup first [ max ] reduce ;
+: concat ( arrays -- array ) { } [ append ] reduce ;
+:: any? ( seq quot: ( x -- ? ) -- ? ) 0 seq [ quot call or ] each ;
+:: all? ( seq quot: ( x -- ? ) -- ? ) 1 seq [ quot call and ] each ;
+:: count ( seq quot: ( x -- ? ) -- n ) seq [ quot call ] filter length ;
+:: sort-by ( seq quot: ( x -- key ) -- array )
+  ! The position comes second, so that equal keys keep their order.
+  0 :> i
+  seq [| x | { x quot call i x } i 1 + i! ] map sort [ last ] map ;
+
+! ---- maps, and looking things up in arrays
+
+PRIM: at ( key map -- value )
+PRIM: set-at ( value key map -- )
+PRIM: add-at ( n key map -- )
+PRIM: delete-at ( key map -- )
+PRIM: key? ( key map -- ? )
+PRIM: keys ( map -- array )
+PRIM: values ( map -- array )
+PRIM: pairs ( map -- array )
+: inc-at ( key map -- ) [ 1 ] 2dip add-at ;
+
+! ---- the input
+
+PRIM: $ ( n -- field )
+PRIM: NR ( -- n )
+PRIM: NF ( -- n )
+
+! ---- output
+
+PRIM: . ( x -- )
+PRIM: print ( x -- )
+PRIM: write ( x -- )
+PRIM: printf ( array format -- )
+PRIM: .s ( -- )

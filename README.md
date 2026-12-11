@@ -27,5 +27,6 @@ Rules of the game:
 | 8 | [08-word-pass](08-word-pass/) | Jratch (Jordan's Scratch), a block language with a drag-and-drop editor in the browser, whose programs are also text |
 | 9 | [09-peaceful-parlor](09-peaceful-parlor/) | Jot, an APL that you can write in glyphs or in English |
 | 10 | [10-icy-expanse](10-icy-expanse/) | JOOP (Jordan's OOP), Ruby with abstract classes, interfaces and `final`, which draws its own class diagrams |
+| 11 | [11-sprawling-warehouse](11-sprawling-warehouse/) | Jawk (Jordan's Awk), awk's rules and fields in Factor's syntax, with stack effects checked before it runs |
 
-Puzzle inputs (`input.txt`) are gitignored, because Advent of Code asks that inputs not be shared.
+Puzzle inputs (`input.txt`, `puzzle-input.in`) are gitignored, because Advent of Code asks that inputs not be shared.

@@ -1,0 +1,23 @@
+! Advent of Code 2026, Day 11, part 1: run the logistics software.
+!
+! Every rule that matches a line runs, in order, so one rule can read the
+! condition at the end of a line, and a later one the sum at the start.
+
+VAR: acc
+VAR: skip?
+
+BEGIN: 2026 acc! ;
+
+WHEN: [ $0 /^acc = (acc \+ {int}|{int} - acc)( if acc [<>] {int})?$/ match? not ]
+  "unknown line: " $0 append die ;
+
+EACH: 0 skip?! ;
+MATCH: / if acc < {int}$/ ( limit -- ) acc swap >= skip?! ;
+MATCH: / if acc > {int}$/ ( limit -- ) acc swap <= skip?! ;
+
+WHEN: [ skip? ] next ;
+
+MATCH: /^acc = acc \+ {int}/ ( n -- ) acc + acc! ;
+MATCH: /^acc = {int} - acc/  ( n -- ) acc - acc! ;
+
+END: acc . ;

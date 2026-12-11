@@ -1,5 +1,6 @@
 build/
 input.txt
+puzzle-input.in
 *.gba
 *.sav
 *-shot*.png
