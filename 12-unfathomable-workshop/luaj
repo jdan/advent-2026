@@ -1,0 +1,20 @@
+#!/bin/sh
+# Compile a Luaj program to BEAM and run it: ./luaj part1.luaj < input
+#   LUAJC="node run.mjs" ./luaj part1.luaj   compiles with the wasm build instead
+set -e
+here=$(cd "$(dirname "$0")" && pwd)
+[ $# -eq 1 ] || { echo "usage: $0 program.luaj < input" >&2; exit 2; }
+make -s -C "$here" all
+name=$(basename "$1" .luaj)
+out="$here/build/$name"
+mkdir -p "$out"
+${LUAJC:-"$here/build/luajc"} "$1" > "$out/$name.core"
+erlc -W0 -o "$out" "$out/$name.core"
+# a program can call the modules of the other .luaj files beside it
+for f in "$(dirname "$1")"/*.luaj; do
+  other=$(basename "$f" .luaj)
+  if [ "$other" != "$name" ] && grep -q "$other:" "$1"; then
+    ${LUAJC:-"$here/build/luajc"} "$f" > "$out/$other.core" && erlc -W0 -o "$out" "$out/$other.core"
+  fi
+done
+exec erl -noshell -pa "$here/build" -pa "$out" -eval "luaj:run('$name')"

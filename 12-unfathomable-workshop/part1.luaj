@@ -1,0 +1,233 @@
+-- Advent of Code 2026, Day 12: Unfathomable Workshop
+--
+-- The workshop is room T, expanded eight times and then built: trillions of
+-- cells on a side, far too big to search. But every built room has one door
+-- in the middle of each wall, so all a room's insides matter for is how far
+-- each door is from the others: a 4x4 table.
+--
+-- A room expanded once is a square of built rooms. Its edges have a door for
+-- each room along them, but the schematic is made so that only the middle
+-- ones lead anywhere: the rest are dead ends. So an expanded room is a room
+-- with four doors too, and its table comes from a small search over the
+-- tables of the rooms inside it. That works at every level, which is checked
+-- as it goes, up to the whole workshop.
+--
+-- Run it:  ./luaj part1.luaj < input
+
+local EXPANSIONS = 8
+
+-- ---------------------------------------------------------------- directions
+
+function sides() return {:top, :bottom, :left, :right} end
+
+function opposite(side)
+  match side
+    when :top then return :bottom
+    when :bottom then return :top
+    when :left then return :right
+    when :right then return :left
+  end
+end
+
+function delta(side)
+  match side
+    when :top then return -1, 0
+    when :bottom then return 1, 0
+    when :left then return 0, -1
+    when :right then return 0, 1
+  end
+end
+
+function across(side) return side == :left or side == :right end
+
+-- The cell, or child room, at position i along a side of a square of size n.
+function edge(n, side, i)
+  match side
+    when :top then return 0, i
+    when :bottom then return n - 1, i
+    when :left then return i, 0
+    when :right then return i, n - 1
+  end
+end
+
+-- ---------------------------------------------------------------- reading the schematic
+
+function parse(text)
+  local rooms, name, grids, rows = {}, nil, {}, {}
+  local all = lines(text)
+  all:insert('Room "":')                -- ends the last room
+  for _, line in ipairs(all) do
+    line = line:trim()
+    if line ~= "" and not line:startswith("Room ") then
+      rows:insert(line)
+    else
+      if #rows > 0 then grids:insert(rows) end
+      rows = {}
+      if line ~= "" then
+        if name then rooms[name] = room(name, grids) end
+        name, grids = line:sub(7, 7), {}
+      end
+    end
+  end
+  return rooms
+end
+
+-- A room: the names it's filled with when expanded, and its table when built.
+function room(name, grids)
+  if #grids ~= 2 then error(format("room %s should have two diagrams", name)) end
+  local template, shape = map(grids[1], chars), grids[2]
+  local doors = {}
+  for _, side in ipairs(sides()) do doors[side] = door(name, shape, side) end
+  local links = {}
+  for side, cell in pairs(doors) do
+    local far = distances(shape, cell)
+    local reach = {}
+    for other, there in pairs(doors) do
+      local d = far[there]
+      if other ~= side and d then reach[other] = d end
+    end
+    links[side] = reach
+  end
+  return {template = template, links = links}
+end
+
+function open(shape, r, c)
+  return r >= 0 and c >= 0 and r < #shape and c < #shape and shape[r + 1]:sub(c + 1, c + 1) == "."
+end
+
+-- The one door on a side, which has to be in the middle of the wall.
+function door(name, shape, side)
+  local m = #shape
+  local found = {}
+  for i = 0, m - 1 do
+    local r, c = edge(m, side, i)
+    if open(shape, r, c) then found:insert(i) end
+  end
+  if #found ~= 1 or found[1] ~= m // 2 then
+    error(format("room %s should have one door, in the middle of its %s wall", name, side))
+  end
+  local r, c = edge(m, side, m // 2)
+  return r * m + c
+end
+
+-- Steps from one cell of a built room to the others: a breadth-first search.
+function distances(shape, from)
+  local m = #shape
+  local dist = {[from] = 0}
+  local queue, head = {from}, 1
+  while head <= #queue do
+    local here = queue[head]
+    head = head + 1
+    for _, side in ipairs(sides()) do
+      local dr, dc = delta(side)
+      local r, c = here // m + dr, here % m + dc
+      local there = r * m + c
+      if open(shape, r, c) and not dist[there] then
+        dist[there] = dist[here] + 1
+        queue:insert(there)
+      end
+    end
+  end
+  return dist
+end
+
+-- ---------------------------------------------------------------- one level up
+
+-- A door of a child room, as a number: 4 per room, in the order of sides().
+function node(g, r, c, side)
+  local n = 0
+  for i, s in ipairs(sides()) do if s == side then n = i - 1 end end
+  return (r * g + c) * 4 + n
+end
+
+-- Dijkstra inside an expanded room, from the door at position i along a side.
+-- Where does it get out, and in how many steps? {[{side, i}] = steps}
+function explore(template, tables, side, i)
+  local g = #template
+  local r0, c0 = edge(g, side, i)
+  local start = node(g, r0, c0, side)
+  local dist = {[start] = 0}
+  local queue = push(heap(), 0, start)
+  local out = {}
+  while true do
+    local next = pop(queue)
+    if next == nil then break end
+    local d, at, rest = next
+    queue = rest
+    if dist[at] == d then
+      local here = sides()[at % 4 + 1]
+      local r, c = at // 4 // g, at // 4 % g
+      -- across the child room, to its other doors
+      for other, len in pairs(tables[template[r + 1][c + 1]][here]) do
+        local to = node(g, r, c, other)
+        if dist[to] == nil or d + len < dist[to] then
+          dist[to] = d + len
+          queue = push(queue, d + len, to)
+        end
+      end
+      -- through the door, into the next room, or out of this one
+      local dr, dc = delta(here)
+      local nr, nc = r + dr, c + dc
+      if nr >= 0 and nc >= 0 and nr < g and nc < g then
+        local to = node(g, nr, nc, opposite(here))
+        if dist[to] == nil or d + 1 < dist[to] then
+          dist[to] = d + 1
+          queue = push(queue, d + 1, to)
+        end
+      elseif at ~= start then
+        local key = {here, across(here) and r or c}
+        if out[key] == nil or d < out[key] then out[key] = d end
+      end
+    end
+  end
+  return out
+end
+
+-- The table of an expanded room, from its children's tables. Every door that
+-- leads out again has to be in the middle of a side; if one isn't, an
+-- expanded room isn't just a room with four doors, and none of this works.
+function expand(name, template, tables)
+  local middle = #template // 2
+  local links = {}
+  for _, side in ipairs(sides()) do
+    for i = 0, #template - 1 do
+      local out = explore(template, tables, side, i)
+      for key, d in pairs(out) do
+        local other, j = key
+        if i ~= middle or j ~= middle then
+          return {problem = format("room %s connects through a door that isn't in the middle of its %s wall", name, side)}
+        end
+      end
+      if i == middle then
+        local reach = {}
+        for key, d in pairs(out) do reach[key[1]] = d end
+        links[side] = reach
+      end
+    end
+  end
+  return links
+end
+
+-- Every room's table at the next level. One process per room works it out.
+function level_up(rooms, tables)
+  local me = self()
+  for name, r in pairs(rooms) do
+    spawn(function() send(me, {:table, name, expand(name, r.template, tables)}) end)
+  end
+  local next = {}
+  for _ in pairs(rooms) do
+    receive
+      when {:table, name, links} then
+        if links.problem then error(links.problem) end
+        next[name] = links
+    end
+  end
+  return next
+end
+
+local rooms = parse(input())
+local tables = {}
+for name, r in pairs(rooms) do tables[name] = r.links end
+for level = 1, EXPANSIONS + 1 do tables = level_up(rooms, tables) end
+-- Only T's middle doors lead anywhere, so this is the shortest way across.
+print(tables["T"].left.right)

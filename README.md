@@ -28,5 +28,6 @@ Rules of the game:
 | 9 | [09-peaceful-parlor](09-peaceful-parlor/) | Jot, an APL that you can write in glyphs or in English |
 | 10 | [10-icy-expanse](10-icy-expanse/) | JOOP (Jordan's OOP), Ruby with abstract classes, interfaces and `final`, which draws its own class diagrams |
 | 11 | [11-sprawling-warehouse](11-sprawling-warehouse/) | Jawk (Jordan's Awk), awk's rules and fields in Factor's syntax, with stack effects checked before it runs |
+| 12 | [12-unfathomable-workshop](12-unfathomable-workshop/) | Luaj, Lua's syntax compiled to Core Erlang, where values never change and processes share nothing |
 
 Puzzle inputs (`input.txt`, `puzzle-input.in`) are gitignored, because Advent of Code asks that inputs not be shared.
